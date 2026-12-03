@@ -48,7 +48,7 @@ function sections(): ShortcutSection[] {
                 { key: 'close-window', title: _('Close focused window') },
                 { key: 'toggle-floating', title: _('Take the focused window out of tiling / back in') },
                 { key: 'toggle-tiling', title: _('Turn tiling on/off') },
-                { key: 'retile', title: _('Rearrange from scratch (floating windows back in, default sizes and layout)') },
+                { key: 'retile', title: _('Rearrange from scratch (floating windows back in, default sizes)') },
             ],
         },
     ];

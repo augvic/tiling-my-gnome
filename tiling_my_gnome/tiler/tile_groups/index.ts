@@ -1,6 +1,7 @@
 import type Meta from 'gi://Meta';
 
 import type { LayoutName } from '../../configuration/index.js';
+import type { GridState } from '../layouts/index.js';
 
 /** The windows tiled on one monitor of one workspace, in layout order. */
 export interface TileGroup {
@@ -13,6 +14,8 @@ export interface TileGroup {
     readonly splits: number[];
     /** Master/columns: relative size of the window at each index within its row/column. */
     readonly weights: number[];
+    /** Grid: resized proportions (null = even). */
+    grid: GridState | null;
 }
 
 /** Values a freshly created group starts with. */
@@ -37,7 +40,7 @@ export class TileGroups {
         }
         let group = byMonitor.get(monitor);
         if (!group) {
-            group = { workspace, monitor, windows: [], splits: [], weights: [], ...defaults };
+            group = { workspace, monitor, windows: [], splits: [], weights: [], grid: null, ...defaults };
             byMonitor.set(monitor, group);
         }
         return group;

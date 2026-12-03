@@ -411,8 +411,8 @@ msgid "Turn tiling on/off"
 msgstr "Activar/desactivar el mosaico"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:51
-msgid "Rearrange from scratch (floating windows back in, default sizes and layout)"
-msgstr "Reorganizar desde cero (vuelven las ventanas sueltas, tamaños y disposición predeterminados)"
+msgid "Rearrange from scratch (floating windows back in, default sizes)"
+msgstr "Reorganizar desde cero (vuelven las ventanas sueltas y los tamaños predeterminados)"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:66
 msgid "Shortcuts"

@@ -28,13 +28,56 @@ export interface LayoutParams {
     readonly masterCount: number;
     readonly masterOrientation: MasterOrientation;
     readonly splitWidthMultiplier: number;
+    /** Grid: the resized proportions, or null while it is still even. */
+    readonly grid: GridState | null;
 }
+
+/**
+ * The proportions of a resized Grid. It is either arranged by rows (each
+ * row has its own height and splits its own width) or, for a complete
+ * grid, by columns (each column has its own width and splits its own
+ * height). Dragging a line switches to whichever arrangement that line
+ * needs; both sets of weights are kept, so switching back restores the
+ * previous alignment.
+ */
+export interface GridState {
+    /** The window count the state was made for; another count starts even again. */
+    readonly count: number;
+    mode: 'rows' | 'columns';
+    /** Rows mode: relative height of each row. */
+    rowWeights: number[];
+    /** Rows mode: relative width of each window within its row. */
+    rowColumns: number[][];
+    /** Columns mode: relative width of each column. */
+    columnWeights: number[];
+    /** Columns mode: relative height of each window within its column. */
+    columnRows: number[][];
+}
+
+/** Which grid weights a dragged line changes. */
+export type GridTargetOperation =
+    /** The line between two whole rows (rows mode). */
+    | 'row-heights'
+    /** A line between two windows of one row. */
+    | 'row-split'
+    /** A line between two windows of one column (complete grids). */
+    | 'column-split';
 
 /** Which tunable a boundary controls, and how its position maps to it. */
 export type BoundaryTarget =
     | { readonly kind: 'split'; readonly index: number }
     | { readonly kind: 'master'; readonly mapping: 'direct' | 'inverse' | 'center-start' | 'center-end' }
-    | { readonly kind: 'weights'; readonly first: number; readonly second: number };
+    | { readonly kind: 'weights'; readonly first: number; readonly second: number }
+    | {
+        readonly kind: 'grid';
+        readonly operation: GridTargetOperation;
+        readonly count: number;
+        /** The row (row-split) or column (column-split) the line is in; unused for row-heights. */
+        readonly line: number;
+        /** The two neighbors along that line: row indices or column indices. */
+        readonly first: number;
+        readonly second: number;
+    };
 
 /**
  * A line between cells that the user can drag. Its position is

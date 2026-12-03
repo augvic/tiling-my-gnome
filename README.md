@@ -105,7 +105,7 @@ Dwindle (default)            Master (left)              Grid                 Col
 | --- | --- | --- |
 | **Dwindle** | Each new window splits the space left by the previous one, side by side when the space is wide, stacked when it is tall. 2 windows: left \| right. 3 windows: one on the full left side, two stacked on the right. | Every split line |
 | **Master** | One (or more) master windows take a fixed share of the screen; the rest stack beside them. The master area can sit left, right, top, bottom or in the center (stack on both sides). | The master edge and every line between stacked windows |
-| **Grid** | As square as possible; the last row stretches to fill. | — |
+| **Grid** | As square as possible, filled row by row; the last row stretches to fill. | Every line. Within a row, two neighbors trade width. Between rows, the whole row line moves — or, in a complete grid (2×2, 3×3…), only that column's piece, so each column gets its own heights; dragging a line within a row afterwards brings the rows back into alignment (the other windows glide back). |
 | **Columns** | Every window gets a full-height column. | Every column line |
 | **Monocle** | Every window fills the screen; focus decides which one shows. | — |
 
@@ -123,7 +123,7 @@ Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. A
 | Promote to master / first slot | `Super + Ctrl + Enter` |
 | Grow / shrink the focused window | `Super + Ctrl + =` / `Super + Ctrl + -` |
 | Turn tiling on / off for the whole desktop | `Super + Ctrl + T` |
-| Rebuild the workspace's tiling from scratch: windows taken out of the layout come back, sizes and layout return to the defaults | `Super + Ctrl + R` |
+| Rebuild the workspace's tiling from scratch, keeping its current layout: windows taken out of the layout come back and sizes return to the defaults | `Super + Ctrl + R` |
 
 ## Installation
 
@@ -305,7 +305,6 @@ After changing texts in the code, `make po` adds the new strings (untranslated) 
 ## Known limitations
 
 - Windows cannot be smaller than the app's minimum size; many windows in a small area may overlap.
-- The Grid layout has no resizable lines (all cells are equal).
 - While a window glides, its content is slightly stretched (the app only redraws at the final size).
 - Dwindle derives its splits from the window order; it does not keep a per-window split tree like Hyprland.
 - Maximizing a window manually takes it out of the layout until it is restored.

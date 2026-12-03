@@ -126,6 +126,53 @@ const resizer = new BoundaryResizer();
     check('columns drag', c[0].width === 500 && c[2].width === 333, JSON.stringify(c.map(x => x.width)));
 }
 
+// ── Grid resizing (the scenarios described by the user; windows numbered from 1) ──
+{
+    const find = (bounds, fn) => bounds.find(fn);
+    // 3 windows: [1, 2] on top, [3] across the bottom.
+    const group = { windows: [1, 2, 3], masterRatio: 0.5, splits: [], weights: [], grid: null };
+    const p = () => ({ ...params, grid: group.grid });
+    let bounds = layouts.arrange('grid', area, 3, p()).boundaries;
+    const rowLine = find(bounds, b => b.axis === 'y');
+    check('grid3: bottom line spans the whole row', eq(rowLine.before, [0, 1]) && eq(rowLine.after, [2]));
+    resizer.moveTo(group, rowLine, 200);            // grow window 3 vertically
+    let c = cellsOf('grid', area, 3, p());
+    check('grid3: 3 taller, 1 and 2 shorter', c[0].height === 200 && c[1].height === 200 && c[2].y === 200 && c[2].height === 400, JSON.stringify(c));
+    resizer.moveTo(group, find(layouts.arrange('grid', area, 3, p()).boundaries, b => b.axis === 'y'), 400);   // shrink 3
+    c = cellsOf('grid', area, 3, p());
+    check('grid3: 3 shorter, 1 and 2 taller', c[0].height === 400 && c[2].y === 400 && c[2].height === 200, JSON.stringify(c));
+    resizer.moveTo(group, find(layouts.arrange('grid', area, 3, p()).boundaries, b => b.axis === 'x'), 300);   // widen 2
+    c = cellsOf('grid', area, 3, p());
+    check('grid3: 2 wider, 1 narrower, 3 untouched', c[0].width === 300 && c[1].x === 300 && c[1].width === 700 && c[2].width === 1000, JSON.stringify(c));
+}
+{
+    // 4 windows: a full 2×2 grid.
+    const group = { windows: [1, 2, 3, 4], masterRatio: 0.5, splits: [], weights: [], grid: null };
+    const p = () => ({ ...params, grid: group.grid });
+    let bounds = layouts.arrange('grid', area, 4, p()).boundaries;
+    const leftColumnLine = bounds.find(b => b.axis === 'y' && eq(b.before, [0]) && eq(b.after, [2]));
+    check('grid4: each column has its own horizontal line', !!leftColumnLine && bounds.filter(b => b.axis === 'y').length === 2);
+    const switched = resizer.moveTo(group, leftColumnLine, 200);   // grow window 3 vertically
+    let c = cellsOf('grid', area, 4, p());
+    check('grid4: 3 taller and 1 shorter; 2 and 4 unchanged', switched && c[0].height === 200 && c[2].y === 200
+        && c[1].height === 300 && c[3].y === 300 && c[3].height === 300, JSON.stringify(c));
+    bounds = layouts.arrange('grid', area, 4, p()).boundaries;
+    const topRowLine = bounds.find(b => b.axis === 'x' && eq(b.before, [0]) && eq(b.after, [1]));
+    const back = resizer.moveTo(group, topRowLine, 700);           // widen window 1
+    c = cellsOf('grid', area, 4, p());
+    check('grid4: rows realign (3 back to its place)', back && c[2].y === 300 && c[2].height === 300 && c[0].height === 300, JSON.stringify(c));
+    check('grid4: 1 wider, 2 narrower; 3 and 4 keep their widths', c[0].width === 700 && c[1].x === 700 && c[1].width === 300
+        && c[2].width === 500 && c[3].x === 500, JSON.stringify(c));
+    check('grid4: covers the area', c.reduce((sum, r) => sum + r.width * r.height, 0) === 1000 * 600);
+}
+{
+    // A grid made for another window count starts even again.
+    const group = { windows: [1, 2, 3, 4, 5], masterRatio: 0.5, splits: [], weights: [], grid: null };
+    resizer.moveTo(group, layouts.arrange('grid', area, 4, { ...params, grid: null }).boundaries[0], 100);
+    const c = cellsOf('grid', area, 5, { ...params, grid: group.grid });
+    check('grid: stale state ignored for a new count', Math.abs(c[0].width - c[1].width) <= 1 && Math.abs(c[0].width - c[2].width) <= 1, JSON.stringify(c));
+}
+
 // ── GapApplier ───────────────────────────────────────────────────────────
 const gaps = new GapApplier();
 const work = { x: 0, y: 32, width: 1920, height: 1048 };

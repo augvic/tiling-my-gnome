@@ -104,6 +104,8 @@ export class Tiler implements BorderVisibilityPolicy {
     /** Where each tiled window was last put, and when (monotonic µs). */
     private readonly placed = new Map<Meta.Window, { readonly rect: Rect; readonly at: number; reached: boolean }>();
     private readonly dirty = new Set<TileGroup>();
+    /** Groups whose next arrangement glides even mid-drag (a Grid switched rows/columns). */
+    private readonly glideOnce = new Set<TileGroup>();
     private readonly listeners: TilerListener[] = [];
     private readonly timeoutIds = new Set<number>();
     private idleId = 0;
@@ -156,6 +158,7 @@ export class Tiler implements BorderVisibilityPolicy {
         this.grabbed.clear();
         this.newcomers.clear();
         this.dirty.clear();
+        this.glideOnce.clear();
         this.groups.clear();
         this.resizing = null;
         this.handleDrag = null;
@@ -441,7 +444,7 @@ export class Tiler implements BorderVisibilityPolicy {
 
     /** Moves the handle's line to `position` (stage coordinate along its axis). */
     dragHandle(handle: ResizeHandle, position: number): void {
-        this.resizer.moveTo(handle.group, handle.boundary, position);
+        this.moveBoundary(handle.group, handle.boundary, position);
         this.scheduleArrange(handle.group);
     }
 
@@ -515,8 +518,8 @@ export class Tiler implements BorderVisibilityPolicy {
 
     /**
      * Rebuilds the active workspace's tiling from scratch: windows taken out
-     * of the layout come back, sizes changed with the mouse or keyboard go
-     * back to the defaults, and each monitor gets the default layout again.
+     * of the layout come back and sizes changed with the mouse or keyboard go
+     * back to the defaults, within the layout each monitor is using.
      */
     resetActiveWorkspace(): void {
         const workspace = global.workspace_manager.get_active_workspace();
@@ -525,11 +528,12 @@ export class Tiler implements BorderVisibilityPolicy {
                 this.returnToLayout(window);
         }
         const config = this.config;
+        // Each monitor keeps the layout it is using; only its sizes start over.
         for (const group of this.groups.forWorkspace(workspace)) {
-            group.layout = config.defaultLayout;
             group.masterRatio = config.masterRatio;
             group.splits.length = 0;
             group.weights.length = 0;
+            group.grid = null;
             this.scheduleArrange(group);
         }
         this.notify();
@@ -584,7 +588,7 @@ export class Tiler implements BorderVisibilityPolicy {
             if (!boundary)
                 continue;
             const direction = grow ? 1 : -1;
-            this.resizer.moveTo(group, boundary, boundary.position + direction * delta * span);
+            this.moveBoundary(group, boundary, boundary.position + direction * delta * span);
             this.scheduleArrange(group);
             return;
         }
@@ -777,13 +781,16 @@ export class Tiler implements BorderVisibilityPolicy {
 
         // Glide into place, except while the user drags an edge (must follow the mouse)
         // and for windows that are just opening (GNOME animates those itself).
+        // After a Grid switched between rows and columns, the other windows glide to the
+        // new alignment once, even while the user keeps dragging.
+        const glide = this.glideOnce.delete(group);
         const liveResize = this.handleDrag === group
             || (this.resizing !== null && this.groups.groupOf(this.resizing.window) === group);
         layout.windows.forEach((window, index) => {
             const cell = layout.arrangement.cells[index];
             if (!cell || this.grabbed.has(window))
                 return;
-            const animate = !liveResize && !this.newcomers.has(window);
+            const animate = (glide || !liveResize) && !this.newcomers.has(window);
             const rect = this.gaps.windowRect(cell, layout.inner, layout.border);
             const previous = this.placed.get(window)?.rect;
             const frame = window.get_frame_rect();
@@ -804,6 +811,12 @@ export class Tiler implements BorderVisibilityPolicy {
             if (focused && layout.windows.includes(focused))
                 focused.raise();
         }
+    }
+
+    /** Moves one line of a group's layout (see BoundaryResizer). */
+    private moveBoundary(group: TileGroup, boundary: Boundary, position: number): void {
+        if (this.resizer.moveTo(group, boundary, position))
+            this.glideOnce.add(group);
     }
 
     /** Which edges a grab operation drags (0 for moves). */
@@ -838,7 +851,7 @@ export class Tiler implements BorderVisibilityPolicy {
                 continue;
             const boundary = this.closestBoundary(layout.arrangement.boundaries, index, move);
             if (boundary) {
-                this.resizer.moveTo(group, boundary, move.to);
+                this.moveBoundary(group, boundary, move.to);
                 changed = true;
             }
         }
@@ -866,6 +879,7 @@ export class Tiler implements BorderVisibilityPolicy {
             masterCount: config.masterCount,
             masterOrientation: config.masterOrientation,
             splitWidthMultiplier: config.dwindleSplitWidthMultiplier,
+            grid: group.grid,
         };
     }
 
