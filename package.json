@@ -1,0 +1,16 @@
+{
+  "name": "tiling-my-gnome",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hyprland-inspired tiling window manager extension for GNOME Shell",
+  "type": "module",
+  "scripts": {
+    "build": "make build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@girs/gjs": "*",
+    "@girs/gnome-shell": "51.0.1",
+    "typescript": "^5.9.0"
+  }
+}

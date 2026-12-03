@@ -1,0 +1,177 @@
+// Dev-level checks of the shell-independent components, run with: make test
+import Cairo from 'cairo';
+import System from 'system';
+
+const root = `${System.programPath.replace(/\/tests\/run\.js$/, '')}/build/tiling_my_gnome`;
+const { GradientParser, InvalidGradientError } = await import(`file://${root}/gradient_parser/index.js`);
+const { BorderPainter } = await import(`file://${root}/border_painter/index.js`);
+const { Layouts, Dwindle, Master, Grid, Columns, Monocle, WeightedSplit } = await import(`file://${root}/tiler/layouts/index.js`);
+const { BoundaryResizer } = await import(`file://${root}/tiler/boundary_resizer/index.js`);
+const { GapApplier } = await import(`file://${root}/tiler/gap_applier/index.js`);
+const { NeighborFinder } = await import(`file://${root}/tiler/neighbor_finder/index.js`);
+
+let failures = 0;
+let passed = 0;
+function check(name, condition, detail = '') {
+    if (condition) { passed++; return; }
+    failures++;
+    print(`FAIL ${name} ${detail}`);
+}
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ── GradientParser ───────────────────────────────────────────────────────
+const parser = new GradientParser();
+const g = parser.parse('rgba(33ccffee) rgba(00ff99ee) 45deg');
+check('two colors', g.colors.length === 2);
+check('angle', g.angle === 45);
+check('hex channel', Math.abs(g.colors[0].red - 0x33 / 255) < 1e-9);
+check('alpha', Math.abs(g.colors[0].alpha - 0xee / 255) < 1e-9);
+check('format roundtrip', parser.format(g) === 'rgba(33ccffee) rgba(00ff99ee) 45deg', parser.format(g));
+check('single color no angle', parser.format(parser.parse('rgba(595959aa)')) === 'rgba(595959aa)');
+check('rgb()', parser.parse('rgb(ff0000)').colors[0].alpha === 1);
+check('0xAARRGGBB', eq(parser.toHex(parser.parse('0x80ff0000').colors[0]), 'ff000080'));
+check('#rgb', parser.toHex(parser.parse('#f00').colors[0]) === 'ff0000ff');
+check('decimal rgba', parser.toHex(parser.parse('rgba(255, 0, 0, 0.5)').colors[0]) === 'ff000080');
+check('negative angle', parser.parse('#fff #000 -90deg').angle === 270);
+for (const bad of ['', '45deg', 'banana', 'rgba(zz)', 'rgb(12345)'])
+    try { parser.parse(bad); check(`reject "${bad}"`, false); } catch (e) { check(`reject "${bad}"`, e instanceof InvalidGradientError); }
+
+// ── Layouts ──────────────────────────────────────────────────────────────
+const ws = new WeightedSplit();
+const layouts = new Layouts(new Dwindle(), new Master(ws), new Grid(), new Columns(ws), new Monocle());
+const area = { x: 0, y: 0, width: 1000, height: 600 };
+const params = { masterRatio: 0.5, splits: [], defaultSplit: 0.5, weights: [], masterCount: 1, masterOrientation: 'left', splitWidthMultiplier: 1 };
+const cellsOf = (...args) => layouts.arrange(...args).cells;
+
+check('dwindle 1', eq(cellsOf('dwindle', area, 1, params), [area]));
+check('dwindle 2 = left | right', eq(cellsOf('dwindle', area, 2, params),
+    [{ x: 0, y: 0, width: 500, height: 600 }, { x: 500, y: 0, width: 500, height: 600 }]));
+check('dwindle 3 = full left, two stacked right', eq(cellsOf('dwindle', area, 3, params), [
+    { x: 0, y: 0, width: 500, height: 600 },
+    { x: 500, y: 0, width: 500, height: 300 },
+    { x: 500, y: 300, width: 500, height: 300 }]));
+
+const master3 = cellsOf('master', area, 3, { ...params, masterRatio: 0.6 });
+check('master 3', eq(master3, [
+    { x: 0, y: 0, width: 600, height: 600 },
+    { x: 600, y: 0, width: 400, height: 300 },
+    { x: 600, y: 300, width: 400, height: 300 }]), JSON.stringify(master3));
+const masterRight = cellsOf('master', area, 2, { ...params, masterRatio: 0.6, masterOrientation: 'right' });
+check('master right', eq(masterRight, [{ x: 400, y: 0, width: 600, height: 600 }, { x: 0, y: 0, width: 400, height: 600 }]),
+    JSON.stringify(masterRight));
+const masterTop = cellsOf('master', area, 3, { ...params, masterOrientation: 'top' });
+check('master top', masterTop[0].width === 1000 && masterTop[0].height === 300 && masterTop[1].width === 500);
+const center = cellsOf('master', area, 3, { ...params, masterOrientation: 'center' });
+check('master center', center[0].x === 250 && center[0].width === 500 && center[1].x === 750 && center[2].x === 0,
+    JSON.stringify(center));
+check('master only masters', eq(cellsOf('master', area, 1, params), [area]));
+
+const grid5 = cellsOf('grid', area, 5, params);
+check('grid 5 count', grid5.length === 5);
+check('grid 5 last row fills', grid5[3].width === 500 && grid5[4].x === 500, JSON.stringify(grid5));
+check('columns', eq(cellsOf('columns', area, 4, params).map(c => c.width), [250, 250, 250, 250]));
+check('monocle', cellsOf('monocle', area, 3, params).every(c => eq(c, area)));
+check('next layout', layouts.next('monocle', ['dwindle', 'master', 'grid', 'columns', 'monocle']) === 'dwindle');
+
+for (const name of ['dwindle', 'master', 'grid', 'columns']) {
+    for (let n = 1; n <= 9; n++) {
+        const cells = cellsOf(name, area, n, { ...params, masterCount: 2 });
+        const total = cells.reduce((sum, c) => sum + c.width * c.height, 0);
+        check(`${name} ${n} covers area`, cells.length === n && total === 1000 * 600, `${total}`);
+    }
+}
+
+// ── Boundaries + resizing ────────────────────────────────────────────────
+const resizer = new BoundaryResizer();
+{
+    // Dwindle, 2 windows: drag the middle line from 500 to 700.
+    const group = { windows: [1, 2], masterRatio: 0.5, splits: [], weights: [] };
+    const p = () => ({ ...params, splits: group.splits, weights: group.weights, masterRatio: group.masterRatio });
+    const [line] = layouts.arrange('dwindle', area, 2, p()).boundaries;
+    check('dwindle boundary', line.axis === 'x' && line.position === 500 && eq(line.before, [0]) && eq(line.after, [1]));
+    resizer.moveTo(group, line, 700);
+    const cells = cellsOf('dwindle', area, 2, p());
+    check('dwindle drag resizes both', cells[0].width === 700 && cells[1].x === 700 && cells[1].width === 300, JSON.stringify(cells));
+    // Dwindle, 3 windows: the horizontal line on the right only moves windows 1 and 2.
+    const three = layouts.arrange('dwindle', area, 3, p()).boundaries.find(b => b.axis === 'y');
+    resizer.moveTo(group, three, 150);
+    const c3 = cellsOf('dwindle', area, 3, p());
+    check('dwindle inner drag', c3[0].width === 700 && c3[1].height === 150 && c3[2].y === 150, JSON.stringify(c3));
+}
+{
+    // Master left, stack of 3: master edge and a stack line.
+    const group = { windows: [1, 2, 3, 4], masterRatio: 0.5, splits: [], weights: [] };
+    const p = () => ({ ...params, splits: group.splits, weights: group.weights, masterRatio: group.masterRatio });
+    const bounds = layouts.arrange('master', area, 4, p()).boundaries;
+    const edge = bounds.find(b => b.target.kind === 'master');
+    resizer.moveTo(group, edge, 400);
+    check('master edge drag', Math.abs(group.masterRatio - 0.4) < 1e-9);
+    const stackLine = layouts.arrange('master', area, 4, p()).boundaries.find(b => b.target.kind === 'weights' && b.before[0] === 1);
+    resizer.moveTo(group, stackLine, 100);
+    const c = cellsOf('master', area, 4, p());
+    check('stack drag only touches neighbors', c[1].height === 100 && c[2].y === 100 && c[3].height === 200, JSON.stringify(c));
+    // Right orientation maps the other way.
+    const g2 = { windows: [1, 2], masterRatio: 0.5, splits: [], weights: [] };
+    const right = layouts.arrange('master', area, 2, { ...params, masterOrientation: 'right' }).boundaries[0];
+    resizer.moveTo(g2, right, 300);
+    check('master right drag', Math.abs(g2.masterRatio - 0.7) < 1e-9, String(g2.masterRatio));
+    resizer.moveTo(g2, right, -5000);
+    check('ratio clamped', g2.masterRatio <= 0.95);
+}
+{
+    const group = { windows: [1, 2, 3], masterRatio: 0.5, splits: [], weights: [] };
+    const line = layouts.arrange('columns', area, 3, params).boundaries[0];
+    resizer.moveTo(group, line, 500);
+    const c = cellsOf('columns', area, 3, { ...params, weights: group.weights });
+    check('columns drag', c[0].width === 500 && c[2].width === 333, JSON.stringify(c.map(x => x.width)));
+}
+
+// ── GapApplier ───────────────────────────────────────────────────────────
+const gaps = new GapApplier();
+const work = { x: 0, y: 32, width: 1920, height: 1048 };
+const inner = 10, outer = 20, border = 3;
+const laid = cellsOf('dwindle', gaps.layoutArea(work, outer, inner), 2, params)
+    .map(cell => gaps.windowRect(cell, inner, border));
+check('outer gap left', laid[0].x - border === work.x + outer, JSON.stringify(laid));
+check('outer gap top', laid[0].y - border === work.y + outer);
+check('outer gap right', work.x + work.width - (laid[1].x + laid[1].width + border) === outer);
+check('inner gap between borders', (laid[1].x - border) - (laid[0].x + laid[0].width + border) === inner,
+    JSON.stringify(laid));
+const odd = cellsOf('columns', gaps.layoutArea(work, 0, 7), 2, params).map(c => gaps.windowRect(c, 7, 0));
+const back = gaps.cellRect(gaps.windowRect({ x: 10, y: 20, width: 300, height: 200 }, 7, 3), 7, 3);
+check('cellRect inverts windowRect', eq(back, { x: 10, y: 20, width: 300, height: 200 }), JSON.stringify(back));
+check('odd inner gap exact', odd[1].x - (odd[0].x + odd[0].width) === 7 && odd[0].x === 0 && odd[1].x + odd[1].width === 1920);
+
+// ── NeighborFinder ───────────────────────────────────────────────────────
+const finder = new NeighborFinder();
+const cells = cellsOf('dwindle', area, 3, params).map((rect, i) => ({ item: i, rect }));
+check('right of 0', finder.find(cells[0].rect, cells.filter(c => c.item !== 0), 'right') !== null);
+check('down from 1 is 2', finder.find(cells[1].rect, cells.filter(c => c.item !== 1), 'down') === 2);
+check('left from 2 is 0', finder.find(cells[2].rect, cells.filter(c => c.item !== 2), 'left') === 0);
+check('nothing left of 0', finder.find(cells[0].rect, cells.filter(c => c.item !== 0), 'left') === null);
+
+// ── BorderPainter ────────────────────────────────────────────────────────
+const surface = new Cairo.ImageSurface(Cairo.Format.ARGB32, 100, 80);
+const cr = new Cairo.Context(surface);
+new BorderPainter().paint(cr, {
+    width: 100, height: 80, thickness: 4,
+    radii: { topLeft: 10, topRight: 0, bottomRight: 10, bottomLeft: 10 },
+    gradient: parser.parse('rgba(ff0000ff) rgba(0000ffff) 0deg'), angleOffset: 0,
+});
+cr.$dispose();
+surface.flush();
+const pixels = surface.getData?.();
+if (pixels) {
+    const px = (x, y) => { const i = (y * 100 + x) * 4; return { b: pixels[i], g: pixels[i + 1], r: pixels[i + 2], a: pixels[i + 3] }; };
+    check('ring painted on left edge', px(1, 40).a === 255 && px(1, 40).r > 200, JSON.stringify(px(1, 40)));
+    check('ring right edge is blue', px(98, 40).b > 200, JSON.stringify(px(98, 40)));
+    check('inside left transparent', px(50, 40).a === 0, JSON.stringify(px(50, 40)));
+    check('outer corner transparent', px(0, 0).a === 0, JSON.stringify(px(0, 0)));
+} else {
+    const file = `${System.programPath.replace(/run\.js$/, '')}../build/border-test.png`;
+    surface.writeToPNG(file);
+    print(`(no getData in this GJS; border painted to ${file})`);
+}
+
+print(`${passed} passed, ${failures} failed`);
+System.exit(failures === 0 ? 0 : 1);

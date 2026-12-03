@@ -1,0 +1,9 @@
+{
+  "uuid": "tiling-my-gnome@augvic",
+  "name": "Tiling My GNOME",
+  "description": "Tiling window manager inspired by Hyprland: dwindle, master, grid, columns and monocle layouts, configurable gaps, and animated gradient borders.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.tiling-my-gnome",
+  "version-name": "1.0.0",
+  "url": "https://github.com/augvic/tiling-my-gnome"
+}

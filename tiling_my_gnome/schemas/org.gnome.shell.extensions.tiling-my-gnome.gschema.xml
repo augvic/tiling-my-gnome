@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.tiling-my-gnome" path="/org/gnome/shell/extensions/tiling-my-gnome/">
+
+    <!-- General -->
+    <key name="tiling-enabled" type="b">
+      <default>true</default>
+      <summary>Enable automatic tiling</summary>
+    </key>
+    <key name="default-layout" type="s">
+      <choices>
+        <choice value="dwindle"/>
+        <choice value="master"/>
+        <choice value="grid"/>
+        <choice value="columns"/>
+        <choice value="monocle"/>
+      </choices>
+      <default>'dwindle'</default>
+      <summary>Layout used by new workspaces</summary>
+    </key>
+    <key name="new-window-position" type="s">
+      <choices>
+        <choice value="after-focused"/>
+        <choice value="end"/>
+        <choice value="start"/>
+      </choices>
+      <default>'after-focused'</default>
+      <summary>Where a new window enters the layout order</summary>
+    </key>
+    <key name="focus-new-windows" type="b">
+      <default>true</default>
+      <summary>Focus windows when they are opened</summary>
+    </key>
+    <key name="drag-to-swap" type="b">
+      <default>true</default>
+      <summary>Dropping a dragged tiled window on another swaps them</summary>
+    </key>
+    <key name="float-dialogs" type="b">
+      <default>true</default>
+      <summary>Dialogs, transient and fixed-size windows always float</summary>
+    </key>
+    <key name="floating-apps" type="as">
+      <default>['org.gnome.Calculator', 'gnome-calculator', 'org.gnome.Settings', 'gnome-control-center', 'org.gnome.Shell.Extensions', 'pavucontrol', 'org.pulseaudio.pavucontrol']</default>
+      <summary>Application ids or WM_CLASS values that always float</summary>
+    </key>
+
+    <!-- Gaps -->
+    <key name="gaps-inner" type="i">
+      <range min="0" max="200"/>
+      <default>10</default>
+      <summary>Gap between two windows (px)</summary>
+    </key>
+    <key name="gaps-outer" type="i">
+      <range min="0" max="200"/>
+      <default>20</default>
+      <summary>Gap between windows and the screen edges (px)</summary>
+    </key>
+    <key name="smart-gaps" type="b">
+      <default>false</default>
+      <summary>No gaps and no border when a single window is tiled</summary>
+    </key>
+
+    <!-- Layouts -->
+    <key name="master-ratio" type="d">
+      <range min="0.1" max="0.9"/>
+      <default>0.55</default>
+      <summary>Share of the screen used by the master area</summary>
+    </key>
+    <key name="master-count" type="i">
+      <range min="1" max="10"/>
+      <default>1</default>
+      <summary>Number of windows in the master area</summary>
+    </key>
+    <key name="master-orientation" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="right"/>
+        <choice value="top"/>
+        <choice value="bottom"/>
+        <choice value="center"/>
+      </choices>
+      <default>'left'</default>
+      <summary>Where the master area sits</summary>
+    </key>
+    <key name="new-window-is-master" type="b">
+      <default>false</default>
+      <summary>In master layout, new windows become the master</summary>
+    </key>
+    <key name="dwindle-split-ratio" type="d">
+      <range min="0.1" max="0.9"/>
+      <default>0.5</default>
+      <summary>Ratio of the first split in dwindle layout</summary>
+    </key>
+    <key name="dwindle-split-width-multiplier" type="d">
+      <range min="0.1" max="4.0"/>
+      <default>1.0</default>
+      <summary>A region splits side by side when width is greater than height times this value</summary>
+    </key>
+    <key name="ratio-step" type="d">
+      <range min="0.01" max="0.3"/>
+      <default>0.05</default>
+      <summary>Share of the screen added or removed by the grow and shrink shortcuts</summary>
+    </key>
+
+    <!-- Animations -->
+    <key name="animations-enabled" type="b">
+      <default>true</default>
+      <summary>Animate new windows into their tile and windows moved or resized by the layout</summary>
+    </key>
+    <key name="animation-duration" type="i">
+      <range min="50" max="1000"/>
+      <default>250</default>
+      <summary>Duration of layout animations (ms)</summary>
+    </key>
+
+    <!-- Decoration -->
+    <key name="border-enabled" type="b">
+      <default>true</default>
+      <summary>Draw borders around windows</summary>
+    </key>
+    <key name="border-size" type="i">
+      <range min="1" max="30"/>
+      <default>3</default>
+      <summary>Border thickness (px)</summary>
+    </key>
+    <key name="border-radius" type="i">
+      <range min="0" max="60"/>
+      <default>12</default>
+      <summary>Border corner rounding (px), used when automatic detection is off or fails</summary>
+    </key>
+    <key name="border-radius-auto" type="b">
+      <default>true</default>
+      <summary>Detect each window's corner rounding from its pixels</summary>
+    </key>
+    <key name="active-border" type="s">
+      <default>'rgba(33ccffee) rgba(00ff99ee) 45deg'</default>
+      <summary>Gradient of the focused window border (Hyprland syntax)</summary>
+    </key>
+    <key name="inactive-border" type="s">
+      <default>'rgba(595959aa)'</default>
+      <summary>Gradient of unfocused window borders (Hyprland syntax)</summary>
+    </key>
+    <key name="border-on-floating" type="b">
+      <default>true</default>
+      <summary>Also draw borders on floating windows</summary>
+    </key>
+    <key name="border-animation" type="b">
+      <default>true</default>
+      <summary>Rotate the gradient of the focused border</summary>
+    </key>
+    <key name="border-animation-speed" type="d">
+      <range min="1" max="720"/>
+      <default>60</default>
+      <summary>Gradient rotation speed (degrees per second)</summary>
+    </key>
+    <key name="active-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Opacity of the focused window</summary>
+    </key>
+    <key name="inactive-opacity" type="d">
+      <range min="0.1" max="1.0"/>
+      <default>1.0</default>
+      <summary>Opacity of unfocused windows</summary>
+    </key>
+
+    <!-- Keybindings -->
+    <key name="focus-left" type="as"><default><![CDATA[['<Super><Control>Left']]]></default><summary>Focus window on the left</summary></key>
+    <key name="focus-right" type="as"><default><![CDATA[['<Super><Control>Right']]]></default><summary>Focus window on the right</summary></key>
+    <key name="focus-up" type="as"><default><![CDATA[['<Super><Control>Up']]]></default><summary>Focus window above</summary></key>
+    <key name="focus-down" type="as"><default><![CDATA[['<Super><Control>Down']]]></default><summary>Focus window below</summary></key>
+    <key name="swap-left" type="as"><default><![CDATA[['<Super><Control><Shift>Left']]]></default><summary>Swap with window on the left</summary></key>
+    <key name="swap-right" type="as"><default><![CDATA[['<Super><Control><Shift>Right']]]></default><summary>Swap with window on the right</summary></key>
+    <key name="swap-up" type="as"><default><![CDATA[['<Super><Control><Shift>Up']]]></default><summary>Swap with window above</summary></key>
+    <key name="swap-down" type="as"><default><![CDATA[['<Super><Control><Shift>Down']]]></default><summary>Swap with window below</summary></key>
+    <key name="close-window" type="as"><default><![CDATA[['<Super>q']]]></default><summary>Close the focused window</summary></key>
+    <key name="toggle-floating" type="as"><default><![CDATA[['<Super><Control>f']]]></default><summary>Toggle floating for the focused window</summary></key>
+    <key name="cycle-layout" type="as"><default><![CDATA[['<Super><Control>space']]]></default><summary>Cycle the layout of the current workspace</summary></key>
+    <key name="promote-master" type="as"><default><![CDATA[['<Super><Control>Return']]]></default><summary>Move the focused window to the first (master) position</summary></key>
+    <key name="grow-ratio" type="as"><default><![CDATA[['<Super><Control>equal']]]></default><summary>Grow the focused window</summary></key>
+    <key name="shrink-ratio" type="as"><default><![CDATA[['<Super><Control>minus']]]></default><summary>Shrink the focused window</summary></key>
+    <key name="toggle-tiling" type="as"><default><![CDATA[['<Super><Control>t']]]></default><summary>Turn automatic tiling on or off</summary></key>
+    <key name="retile" type="as"><default><![CDATA[['<Super><Control>r']]]></default><summary>Re-apply the layout on the current workspace</summary></key>
+
+  </schema>
+</schemalist>
