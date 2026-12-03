@@ -69,12 +69,12 @@ export class GeneralPage {
 
     private layoutOptions(): ComboOption[] {
         return [
-            // Layout names are never translated; only the explanation in parentheses is.
-            { value: 'dwindle', label: `Dwindle (${_('spiral, Hyprland’s default')})` },
-            { value: 'master', label: `Master (${_('one main window + stack')})` },
+            // Layout names are never translated.
+            { value: 'dwindle', label: 'Dwindle' },
+            { value: 'master', label: 'Master' },
             { value: 'grid', label: 'Grid' },
             { value: 'columns', label: 'Columns' },
-            { value: 'monocle', label: `Monocle (${_('one at a time, full screen')})` },
+            { value: 'monocle', label: 'Monocle' },
         ];
     }
 }

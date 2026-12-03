@@ -45,10 +45,17 @@ export class PanelIndicator {
             this.icon.opacity = config.tilingEnabled ? 255 : DISABLED_OPACITY;
     }
 
-    /** Recreates the menu, e.g. so its texts follow a new interface language. */
-    rebuild(): void {
-        this.destroy();
-        this.sync();
+    /**
+     * Rewrites the menu items (e.g. in a new interface language). The button
+     * itself is kept, so the icon stays where it is in the top bar.
+     */
+    refreshTexts(): void {
+        if (!this.button) {
+            this.sync();
+            return;
+        }
+        (this.button.menu as PopupMenu.PopupMenu).removeAll();
+        this.populateMenu(this.button);
     }
 
     destroy(): void {
@@ -65,7 +72,14 @@ export class PanelIndicator {
             style_class: 'system-status-icon',
         });
         button.add_child(icon);
+        this.populateMenu(button);
 
+        Main.panel.addToStatusArea(this.role, button);
+        this.button = button;
+        this.icon = icon;
+    }
+
+    private populateMenu(button: PanelMenu.Button): void {
         const menu = button.menu as PopupMenu.PopupMenu;
         const toggle = new PopupMenu.PopupSwitchMenuItem(_('Automatic tiling'), this.configuration.current.tilingEnabled);
         toggle.connect('toggled', (_item: PopupMenu.PopupSwitchMenuItem, state: boolean) =>
@@ -75,10 +89,6 @@ export class PanelIndicator {
         const settings = new PopupMenu.PopupImageMenuItem(_('Settings'), 'emblem-system-symbolic');
         settings.connect('activate', () => this.opener.openPreferences());
         menu.addMenuItem(settings);
-
-        Main.panel.addToStatusArea(this.role, button);
-        this.button = button;
-        this.icon = icon;
         this.toggle = toggle;
     }
 }

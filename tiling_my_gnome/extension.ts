@@ -105,7 +105,7 @@ export default class TilingMyGnomeExtension extends Extension {
                 panel.sync(config);
             if (key === 'language') {
                 translator.setLanguage(config.language);
-                panel.rebuild();
+                panel.refreshTexts();
             }
         });
         reveal.enable();

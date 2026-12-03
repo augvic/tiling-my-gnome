@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiling My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/tiling-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-03 12:02-0300\n"
+"POT-Creation-Date: 2026-12-03 12:12-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,11 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: tiling_my_gnome/panel_indicator/index.ts:70
+#: tiling_my_gnome/panel_indicator/index.ts:84
 msgid "Automatic tiling"
 msgstr ""
 
-#: tiling_my_gnome/panel_indicator/index.ts:75
+#: tiling_my_gnome/panel_indicator/index.ts:89
 msgid "Settings"
 msgstr ""
 
@@ -152,9 +152,7 @@ msgid "Animation"
 msgstr ""
 
 #: tiling_my_gnome/preferences/decoration_page/index.ts:34
-msgid ""
-"Rotates the active border’s gradient, like Hyprland’s “borderangle” "
-"animation."
+msgid "Rotates the active border’s gradient, like Hyprland’s “borderangle” animation."
 msgstr ""
 
 #: tiling_my_gnome/preferences/decoration_page/index.ts:35
@@ -202,9 +200,7 @@ msgid "Restore all settings?"
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:28
-msgid ""
-"Every setting — layouts, gaps, borders, rules, shortcuts and language — goes "
-"back to its original value. This cannot be undone."
+msgid "Every setting — layouts, gaps, borders, rules, shortcuts and language — goes back to its original value. This cannot be undone."
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:30
@@ -257,8 +253,7 @@ msgid "Default layout"
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/index.ts:28
-msgid ""
-"Used on every workspace; change it per workspace with the cycle shortcut"
+msgid "Used on every workspace; change it per workspace with the cycle shortcut"
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/index.ts:29
@@ -326,10 +321,7 @@ msgid "Animations"
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/index.ts:48
-msgid ""
-"New windows appear right in their place (growing and fading in), and the "
-"others slide to their new position whenever the layout changes: opening, "
-"closing, minimizing, swapping, resizing."
+msgid "New windows appear right in their place (growing and fading in), and the others slide to their new position whenever the layout changes: opening, closing, minimizing, swapping, resizing."
 msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/index.ts:49
@@ -346,18 +338,6 @@ msgstr ""
 
 #: tiling_my_gnome/preferences/general_page/index.ts:59
 msgid "System default"
-msgstr ""
-
-#: tiling_my_gnome/preferences/general_page/index.ts:73
-msgid "spiral, Hyprland’s default"
-msgstr ""
-
-#: tiling_my_gnome/preferences/general_page/index.ts:74
-msgid "one main window + stack"
-msgstr ""
-
-#: tiling_my_gnome/preferences/general_page/index.ts:77
-msgid "one at a time, full screen"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:24
@@ -433,8 +413,7 @@ msgid "Turn tiling on/off"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:51
-msgid ""
-"Rearrange from scratch (floating windows back in, default sizes and layout)"
+msgid "Rearrange from scratch (floating windows back in, default sizes and layout)"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:66
@@ -442,9 +421,7 @@ msgid "Shortcuts"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:68
-msgid ""
-"Click a row to record a new shortcut. Shortcuts already used by GNOME or by "
-"another extension show a warning."
+msgid "Click a row to record a new shortcut. Shortcuts already used by GNOME or by another extension show a warning."
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:81
@@ -471,9 +448,7 @@ msgid "Layouts"
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:18
-msgid ""
-"2 windows: left | right. 3 windows: one on the whole left side, two stacked "
-"on the right. Each new window splits the space of the previous one."
+msgid "2 windows: left | right. 3 windows: one on the whole left side, two stacked on the right. Each new window splits the space of the previous one."
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:19
@@ -489,14 +464,11 @@ msgid "Width multiplier"
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:21
-msgid ""
-"Splits side by side when width > height × this value; otherwise splits top/"
-"bottom"
+msgid "Splits side by side when width > height × this value; otherwise splits top/bottom"
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:25
-msgid ""
-"One (or more) main window takes a fixed area; the others stack beside it."
+msgid "One (or more) main window takes a fixed area; the others stack beside it."
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:26
@@ -540,9 +512,7 @@ msgid "Resizing"
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:39
-msgid ""
-"Drag the gap between two windows with the mouse: one grows and its neighbor "
-"shrinks. The grow/shrink shortcuts do the same with the focused window."
+msgid "Drag the gap between two windows with the mouse: one grows and its neighbor shrinks. The grow/shrink shortcuts do the same with the focused window."
 msgstr ""
 
 #: tiling_my_gnome/preferences/layouts_page/index.ts:40
@@ -574,9 +544,7 @@ msgid "Apps that always float"
 msgstr ""
 
 #: tiling_my_gnome/preferences/rules_page/index.ts:28
-msgid ""
-"Use the app id (e.g. org.gnome.Calculator) or the WM_CLASS. To find it: "
-"Alt+F2 → lg → “Windows” tab."
+msgid "Use the app id (e.g. org.gnome.Calculator) or the WM_CLASS. To find it: Alt+F2 → lg → “Windows” tab."
 msgstr ""
 
 #: tiling_my_gnome/preferences/rules_page/index.ts:30

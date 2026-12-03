@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiling My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/tiling-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-03 12:02-0300\n"
+"POT-Creation-Date: 2026-12-03 12:12-0300\n"
 "PO-Revision-Date: 2026-12-03 00:00+0000\n"
 "Last-Translator: Tiling My GNOME contributors\n"
 "Language-Team: Portuguese (Portugal)\n"
@@ -15,11 +15,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: tiling_my_gnome/panel_indicator/index.ts:70
+#: tiling_my_gnome/panel_indicator/index.ts:84
 msgid "Automatic tiling"
 msgstr "Tiling automático"
 
-#: tiling_my_gnome/panel_indicator/index.ts:75
+#: tiling_my_gnome/panel_indicator/index.ts:89
 msgid "Settings"
 msgstr "Definições"
 
@@ -337,18 +337,6 @@ msgstr "Em milissegundos"
 #: tiling_my_gnome/preferences/general_page/index.ts:59
 msgid "System default"
 msgstr "Predefinição do sistema"
-
-#: tiling_my_gnome/preferences/general_page/index.ts:73
-msgid "spiral, Hyprland’s default"
-msgstr "espiral, predefinição do Hyprland"
-
-#: tiling_my_gnome/preferences/general_page/index.ts:74
-msgid "one main window + stack"
-msgstr "uma principal + pilha"
-
-#: tiling_my_gnome/preferences/general_page/index.ts:77
-msgid "one at a time, full screen"
-msgstr "uma de cada vez, ecrã inteiro"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:24
 msgid "Focus"
