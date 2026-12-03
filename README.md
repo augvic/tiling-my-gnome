@@ -29,6 +29,7 @@ Windows arrange themselves automatically, with configurable layouts, gaps, anima
 - [Configuration](#configuration)
 - [How it works](#how-it-works)
 - [Architecture](#architecture)
+- [Translations](#translations)
 - [Development](#development)
 - [Known limitations](#known-limitations)
 - [Credits](#credits)
@@ -40,7 +41,7 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 
 **Tiling My GNOME brings that workflow into GNOME Shell itself.** You keep GNOME's apps, settings, overview, notifications and extensions, and gain:
 
-- automatic tiling with Hyprland's layouts (`dwindle`, `master`, and more);
+- automatic tiling with Hyprland's layouts (**Dwindle**, **Master**, and more);
 - gaps between windows and around the screen;
 - borders with **multi-color, animated gradients** using Hyprland's own color syntax;
 - borders that **follow each window's real corner shape** (square, slightly rounded or Adwaita-rounded), detected automatically;
@@ -50,7 +51,7 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 ## Features
 
 ### Tiling
-- **Five layouts**: `dwindle` (Hyprland's default), `master`, `grid`, `columns` and `monocle`. Each workspace *and* each monitor keeps its own layout; cycle with a shortcut and an on-screen label confirms the change.
+- **Five layouts**: **Dwindle** (Hyprland's default), **Master**, **Grid**, **Columns** and **Monocle**. Each workspace *and* each monitor keeps its own layout; cycle with a shortcut and an on-screen label confirms the change.
 - **Smart placement** of new windows: after the focused window, at the end or at the start of the layout order.
 - **Floating windows** when it makes sense: dialogs, transient and fixed-size windows float automatically, plus a user-defined list of apps (by app id or `WM_CLASS`). Any window can be toggled floating/tiled with a shortcut.
 - **Drag to swap**: drop a tiled window onto another to exchange their places.
@@ -82,15 +83,17 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 An icon in the top bar opens a menu to switch tiling on or off for the whole desktop and to open the preferences (it can be hidden in the preferences). `Super + Ctrl + T` does the same from the keyboard. To take a single window out of the layout — or put it back — use `Super + Ctrl + F` on it; the other windows re-tile around it.
 
 ### Preferences
-A full GTK4 / libadwaita preferences window (in Portuguese) with:
+A full GTK4 / libadwaita preferences window with:
 - a **gradient editor**: one button per color stop, the angle, the raw Hyprland expression, and a **live animated preview** drawn with the same code as the real borders;
 - a **custom color picker** (saturation/value field, hue, transparency, hex and a quick palette) in a popover that never gets clipped;
-- a **shortcut recorder** that warns when a shortcut is already used by GNOME.
+- a **shortcut recorder** that warns when a shortcut is already used by GNOME or by another extension;
+- a **language selector** that switches the whole interface instantly;
+- a **Restore defaults** button that puts every setting back to its original value (after a confirmation).
 
 ## Layouts
 
 ```text
-dwindle (default)            master (left)              grid                 columns        monocle
+Dwindle (default)            Master (left)              Grid                 Columns        Monocle
 ┌──────┬──────┐              ┌────────┬─────┐           ┌─────┬─────┐        ┌───┬───┬───┐  ┌───────────┐
 │      │  2   │              │        │  2  │           │  1  │  2  │        │   │   │   │  │           │
 │  1   ├──┬───┤              │   1    ├─────┤           ├─────┼─────┤        │ 1 │ 2 │ 3 │  │  focused  │
@@ -100,15 +103,15 @@ dwindle (default)            master (left)              grid                 col
 
 | Layout | How windows are placed | What can be resized |
 | --- | --- | --- |
-| `dwindle` | Each new window splits the space left by the previous one, side by side when the space is wide, stacked when it is tall. 2 windows: left \| right. 3 windows: one on the full left side, two stacked on the right. | Every split line |
-| `master` | One (or more) master windows take a fixed share of the screen; the rest stack beside them. The master area can sit left, right, top, bottom or in the center (stack on both sides). | The master edge and every line between stacked windows |
-| `grid` | As square as possible; the last row stretches to fill. | — |
-| `columns` | Every window gets a full-height column. | Every column line |
-| `monocle` | Every window fills the screen; focus decides which one shows. | — |
+| **Dwindle** | Each new window splits the space left by the previous one, side by side when the space is wide, stacked when it is tall. 2 windows: left \| right. 3 windows: one on the full left side, two stacked on the right. | Every split line |
+| **Master** | One (or more) master windows take a fixed share of the screen; the rest stack beside them. The master area can sit left, right, top, bottom or in the center (stack on both sides). | The master edge and every line between stacked windows |
+| **Grid** | As square as possible; the last row stretches to fill. | — |
+| **Columns** | Every window gets a full-height column. | Every column line |
+| **Monocle** | Every window fills the screen; focus decides which one shows. | — |
 
 ## Default keybindings
 
-Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. All of them can be changed in **Preferences → Atalhos**, which also warns about conflicts.
+Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. All of them can be changed in **Preferences → Shortcuts**, which also warns about conflicts with GNOME and with other installed extensions.
 
 | Action | Shortcut |
 | --- | --- |
@@ -164,11 +167,11 @@ or from the **Extensions** app. The window has five pages:
 
 | Page | Settings |
 | --- | --- |
-| **Geral** (General) | Tiling on/off, default layout, where new windows go, focus new windows, drag to swap, inner/outer gaps, smart gaps, animations and their duration |
+| **General** | Interface language, tiling on/off, top bar icon, default layout, where new windows go, focus new windows, drag to swap, inner/outer gaps, smart gaps, animations and their duration, restore all defaults |
 | **Layouts** | Dwindle first-split ratio and split direction, master position / ratio / count, new window as master, resize step |
-| **Bordas** (Borders) | Borders on/off, thickness, automatic corner detection (or manual radius), borders on floating windows, active and inactive gradients, gradient animation and speed, active/inactive opacity |
-| **Regras** (Rules) | Dialogs always float, list of apps that always float |
-| **Atalhos** (Shortcuts) | Every keybinding, with conflict warnings |
+| **Borders** | Borders on/off, thickness, automatic corner detection (or manual radius), borders on floating windows, active and inactive gradients, gradient animation and speed, active/inactive opacity |
+| **Rules** | Dialogs always float, list of apps that always float |
+| **Shortcuts** | Every keybinding, with conflict warnings |
 
 Everything is stored in GSettings, so it can also be scripted:
 
@@ -189,7 +192,7 @@ GNOME Shell extensions run inside the compositor process, so the extension talks
 
 **Tiling engine.** Windows are kept in ordered lists, one per *(workspace, monitor)*. When something changes — a window opens, closes, minimizes, moves to another workspace, a setting changes — the affected lists are marked dirty and re-arranged once on the next idle cycle, so a burst of events costs a single layout pass. A layout turns *N windows + an area* into *N rectangles* plus the **boundaries** between them; gaps are applied by growing the area by half an inner gap and shrinking every cell by the same half (plus the border thickness), which yields exact pixel spacing.
 
-**Resizing.** Each boundary knows which windows sit on each side and which proportion it controls (a dwindle split, the master ratio or a pair of weights). Dragging a gap handle, dragging a window edge, or pressing grow/shrink all reduce to "move this boundary to position X", which updates that proportion only — the windows on both sides change, nothing else.
+**Resizing.** Each boundary knows which windows sit on each side and which proportion it controls (a Dwindle split, the Master ratio or a pair of weights). Dragging a gap handle, dragging a window edge, or pressing grow/shrink all reduce to "move this boundary to position X", which updates that proportion only — the windows on both sides change, nothing else.
 
 **Animations.** Before moving a window, the extension records where it *appears* to be. When Mutter applies the new geometry, the window actor is given a transform that puts it visually back where it was, and that transform is eased to identity — the window glides from old to new. New windows go through a reveal pipeline instead: GNOME's own opening/maximize animations are suppressed for them (through GNOME's `InjectionManager`, restored on disable) and the window stays invisible until it (1) is in its tile, (2) has stopped moving, (3) has painted at that size and (4) has its border ready, with a 1.2 s safety limit.
 
@@ -214,6 +217,7 @@ tiling-my-gnome/                        ← development level: package.json, tsc
     ├── window_filter/                  window rules: what gets a border, what gets tiled
     ├── window_capture/                 reads the pixels a window drew (corners, readiness)
     ├── layout_indicator/               on-screen label when the layout changes
+    ├── translator/                     system language (gettext) or the language picked in the preferences
     ├── tiler/                          the tiling engine
     │   ├── tile_groups/                ordered windows per (workspace, monitor)
     │   ├── layouts/                    layout registry + contract
@@ -258,6 +262,8 @@ make test          # builds, then runs the unit tests with gjs
 make build         # compiles to build/tiling_my_gnome
 make pack          # zip ready for extensions.gnome.org / sharing
 make logs          # follow the extension's messages in the journal
+make pot           # extract the translatable texts into po/tiling-my-gnome.pot
+make po            # update every translation with new texts
 ```
 
 **Unit tests** (`tests/run.js`, run with `gjs`) cover the parts that do not need a running shell: the gradient parser, all layouts (full area coverage and exact geometry), boundaries and resizing, gap math, neighbor search and the Cairo border painting.
@@ -269,12 +275,39 @@ env HOME=$T/home XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data \
     dbus-run-session -- gnome-shell --headless --wayland --virtual-monitor 1920x1080
 ```
 
+## Translations
+
+The whole interface — preferences, top bar menu, layout pop-up, shortcut recorder, color picker and error messages — is translated. By default it follows the **system language** through GNOME's native gettext support; **Preferences → General → Interface language** picks another one instead, applied instantly without touching the language of the rest of GNOME. English is the source language and the fallback.
+
+| Language | File |
+| --- | --- |
+| English | built in |
+| Portuguese (Brazil) | `tiling_my_gnome/po/pt_BR.po` |
+| Portuguese (Portugal) | `tiling_my_gnome/po/pt.po` |
+| Spanish | `tiling_my_gnome/po/es.po` |
+| French | `tiling_my_gnome/po/fr.po` |
+| Italian | `tiling_my_gnome/po/it.po` |
+| Russian | `tiling_my_gnome/po/ru.po` |
+
+`make build` compiles every `.po` file into `locale/<lang>/LC_MESSAGES/tiling-my-gnome.mo`, where GNOME (and the language selector) looks for them. A new language also needs an entry in the selector (`preferences/general_page/`) and in the `language` key of the GSettings schema.
+
+**Adding or fixing a language:**
+
+```bash
+make pot                                                     # refresh the template from the code
+msginit -i tiling_my_gnome/po/tiling-my-gnome.pot -l de -o tiling_my_gnome/po/de.po   # new language
+# translate the msgstr lines, then:
+make install
+```
+
+After changing texts in the code, `make po` adds the new strings (untranslated) to every language file.
+
 ## Known limitations
 
 - Windows cannot be smaller than the app's minimum size; many windows in a small area may overlap.
-- The `grid` layout has no resizable lines (all cells are equal).
+- The Grid layout has no resizable lines (all cells are equal).
 - While a window glides, its content is slightly stretched (the app only redraws at the final size).
-- `dwindle` derives its splits from the window order; it does not keep a per-window split tree like Hyprland.
+- Dwindle derives its splits from the window order; it does not keep a per-window split tree like Hyprland.
 - Maximizing a window manually takes it out of the layout until it is restored.
 - Only GNOME Shell 51 is supported for now.
 

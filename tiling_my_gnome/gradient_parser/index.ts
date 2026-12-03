@@ -21,15 +21,26 @@ export interface Gradient {
     readonly angle: number;
 }
 
-/** Safe to show verbatim: the user typed something that is not a gradient. */
+/** Why a gradient was rejected; the UI turns it into a message in the user's language. */
+export type InvalidGradientReason = 'no-colors' | 'too-many-colors' | 'unknown-token' | 'invalid-hex' | 'invalid-color';
+
+/**
+ * Safe to show (once translated by the UI): the user typed something that is
+ * not a gradient. `message` is plain English, for logs.
+ */
 export class InvalidGradientError extends Error {
-    constructor(message: string) {
-        super(message);
+    constructor(
+        readonly reason: InvalidGradientReason,
+        /** The offending piece of text, when there is one. */
+        readonly token = '',
+    ) {
+        super(`Invalid gradient (${reason})${token ? `: ${token}` : ''}`);
         this.name = 'InvalidGradientError';
     }
 }
 
-const MAX_COLORS = 10;
+export const MAX_GRADIENT_COLORS = 10;
+
 const TOKEN = /rgba?\([^)]*\)|0x[0-9a-fA-F]{8}|#[0-9a-fA-F]{3,8}|-?\d+(?:\.\d+)?deg|\S+/g;
 
 export class GradientParser {
@@ -47,9 +58,9 @@ export class GradientParser {
         }
 
         if (colors.length === 0)
-            throw new InvalidGradientError('O gradiente precisa de pelo menos uma cor.');
-        if (colors.length > MAX_COLORS)
-            throw new InvalidGradientError(`O gradiente aceita no máximo ${MAX_COLORS} cores.`);
+            throw new InvalidGradientError('no-colors');
+        if (colors.length > MAX_GRADIENT_COLORS)
+            throw new InvalidGradientError('too-many-colors');
 
         return { colors, angle: this.normalizeAngle(angle) };
     }
@@ -87,12 +98,12 @@ export class GradientParser {
                 hex = [...hex].map(c => c + c).join('');
             return this.parseHex(hex, token, hex.length === 8 ? 8 : 6);
         }
-        throw new InvalidGradientError(`"${token}" não é uma cor nem um ângulo válido.`);
+        throw new InvalidGradientError('unknown-token', token);
     }
 
     private parseHex(hex: string, token: string, length: 6 | 8): Rgba {
         if (!new RegExp(`^[0-9a-f]{${length}}$`).test(hex))
-            throw new InvalidGradientError(`"${token}" não é uma cor hexadecimal válida.`);
+            throw new InvalidGradientError('invalid-hex', token);
         const channel = (index: number): number => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255;
         return {
             red: channel(0),
@@ -105,7 +116,7 @@ export class GradientParser {
     private parseDecimalChannels(body: string, token: string): Rgba {
         const parts = body.split(',').map(part => Number.parseFloat(part.trim()));
         if (parts.length < 3 || parts.length > 4 || parts.some(part => Number.isNaN(part)))
-            throw new InvalidGradientError(`"${token}" não é uma cor válida.`);
+            throw new InvalidGradientError('invalid-color', token);
         const [red = 0, green = 0, blue = 0, alpha = 1] = parts;
         return {
             red: this.clamp(red / 255),

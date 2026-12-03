@@ -2,6 +2,8 @@ import Adw from 'gi://Adw';
 import type Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
+import { _ } from '../../translator/index.js';
+
 import type { RowFactory } from '../row_factory/index.js';
 
 const KEY = 'floating-apps';
@@ -14,19 +16,18 @@ export class RulesPage {
     ) {}
 
     build(): Adw.PreferencesPage {
-        const page = new Adw.PreferencesPage({ title: 'Regras', icon_name: 'emblem-system-symbolic' });
+        const page = new Adw.PreferencesPage({ title: _('Rules'), icon_name: 'emblem-system-symbolic' });
 
-        page.add(this.rows.group('Janelas flutuantes', '', [
-            this.rows.switchRow('float-dialogs', 'Diálogos sempre flutuam',
-                'Janelas filhas (transient) e de tamanho fixo não entram no layout'),
+        page.add(this.rows.group(_('Floating windows'), '', [
+            this.rows.switchRow('float-dialogs', _('Dialogs always float'),
+                _('Child (transient) and fixed-size windows stay out of the layout')),
         ]));
 
         const apps = new Adw.PreferencesGroup({
-            title: 'Apps que sempre flutuam',
-            description: 'Use o app id (ex.: org.gnome.Calculator) ou o WM_CLASS. '
-                + 'Para descobrir: Alt+F2 → lg → aba "Windows".',
+            title: _('Apps that always float'),
+            description: _('Use the app id (e.g. org.gnome.Calculator) or the WM_CLASS. To find it: Alt+F2 → lg → “Windows” tab.'),
         });
-        const add = new Adw.EntryRow({ title: 'Adicionar app id ou WM_CLASS', show_apply_button: true });
+        const add = new Adw.EntryRow({ title: _('Add app id or WM_CLASS'), show_apply_button: true });
         add.connect('apply', () => {
             const value = add.get_text().trim();
             const current = this.settings.get_strv(KEY);
@@ -42,7 +43,7 @@ export class RulesPage {
                 apps.remove(row);
             listed = this.settings.get_strv(KEY).map(app => {
                 const row = new Adw.ActionRow({ title: app });
-                const remove = new Gtk.Button({ icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER, tooltip_text: 'Remover' });
+                const remove = new Gtk.Button({ icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER, tooltip_text: _('Remove') });
                 remove.add_css_class('flat');
                 remove.connect('clicked', () =>
                     this.settings.set_strv(KEY, this.settings.get_strv(KEY).filter(item => item !== app)));

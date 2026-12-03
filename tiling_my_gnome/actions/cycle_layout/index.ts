@@ -11,6 +11,6 @@ export class CycleLayout {
     execute(): void {
         const change = this.tiler.cycleLayout();
         if (change)
-            this.indicator.show(change.monitor, change.layout);
+            this.indicator.showLayout(change.monitor, change.layout);
     }
 }

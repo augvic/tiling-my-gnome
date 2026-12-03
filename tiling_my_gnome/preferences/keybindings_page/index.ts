@@ -2,6 +2,8 @@ import Adw from 'gi://Adw';
 import type Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
+import { _ } from '../../translator/index.js';
+
 import type { ConflictFinder } from './conflict_finder/index.js';
 import type { ShortcutCapture } from './shortcut_capture/index.js';
 
@@ -10,39 +12,47 @@ interface ShortcutEntry {
     readonly title: string;
 }
 
-const SECTIONS: readonly { title: string; entries: readonly ShortcutEntry[] }[] = [
-    {
-        title: 'Foco',
-        entries: [
-            { key: 'focus-left', title: 'Focar à esquerda' },
-            { key: 'focus-right', title: 'Focar à direita' },
-            { key: 'focus-up', title: 'Focar acima' },
-            { key: 'focus-down', title: 'Focar abaixo' },
-        ],
-    },
-    {
-        title: 'Mover',
-        entries: [
-            { key: 'swap-left', title: 'Trocar com a da esquerda' },
-            { key: 'swap-right', title: 'Trocar com a da direita' },
-            { key: 'swap-up', title: 'Trocar com a de cima' },
-            { key: 'swap-down', title: 'Trocar com a de baixo' },
-            { key: 'promote-master', title: 'Promover para master / primeira posição' },
-        ],
-    },
-    {
-        title: 'Layout',
-        entries: [
-            { key: 'cycle-layout', title: 'Próximo layout' },
-            { key: 'grow-ratio', title: 'Aumentar janela focada' },
-            { key: 'shrink-ratio', title: 'Diminuir janela focada' },
-            { key: 'close-window', title: 'Fechar janela focada' },
-            { key: 'toggle-floating', title: 'Alternar janela flutuante' },
-            { key: 'toggle-tiling', title: 'Ligar/desligar tiling' },
-            { key: 'retile', title: 'Reorganizar do zero (traz de volta janelas soltas, tamanhos e layout padrão)' },
-        ],
-    },
-];
+interface ShortcutSection {
+    readonly title: string;
+    readonly entries: readonly ShortcutEntry[];
+}
+
+/** Built on demand, so the titles are translated in the user's language. */
+function sections(): ShortcutSection[] {
+    return [
+        {
+            title: _('Focus'),
+            entries: [
+                { key: 'focus-left', title: _('Focus left') },
+                { key: 'focus-right', title: _('Focus right') },
+                { key: 'focus-up', title: _('Focus up') },
+                { key: 'focus-down', title: _('Focus down') },
+            ],
+        },
+        {
+            title: _('Move'),
+            entries: [
+                { key: 'swap-left', title: _('Swap with the window on the left') },
+                { key: 'swap-right', title: _('Swap with the window on the right') },
+                { key: 'swap-up', title: _('Swap with the window above') },
+                { key: 'swap-down', title: _('Swap with the window below') },
+                { key: 'promote-master', title: _('Promote to master / first slot') },
+            ],
+        },
+        {
+            title: _('Layout'),
+            entries: [
+                { key: 'cycle-layout', title: _('Next layout') },
+                { key: 'grow-ratio', title: _('Grow focused window') },
+                { key: 'shrink-ratio', title: _('Shrink focused window') },
+                { key: 'close-window', title: _('Close focused window') },
+                { key: 'toggle-floating', title: _('Take the focused window out of tiling / back in') },
+                { key: 'toggle-tiling', title: _('Turn tiling on/off') },
+                { key: 'retile', title: _('Rearrange from scratch (floating windows back in, default sizes and layout)') },
+            ],
+        },
+    ];
+}
 
 /** KeybindingsPage — one row per shortcut: click to record, button to reset. */
 export class KeybindingsPage {
@@ -53,11 +63,11 @@ export class KeybindingsPage {
     ) {}
 
     build(): Adw.PreferencesPage {
-        const page = new Adw.PreferencesPage({ title: 'Atalhos', icon_name: 'input-keyboard-symbolic' });
+        const page = new Adw.PreferencesPage({ title: _('Shortcuts'), icon_name: 'input-keyboard-symbolic' });
         page.add(new Adw.PreferencesGroup({
-            description: 'Clique numa linha para gravar um novo atalho. Atalhos que já são usados pelo GNOME ou por outra extensão aparecem com um aviso.',
+            description: _('Click a row to record a new shortcut. Shortcuts already used by GNOME or by another extension show a warning.'),
         }));
-        for (const section of SECTIONS) {
+        for (const section of sections()) {
             const group = new Adw.PreferencesGroup({ title: section.title });
             for (const entry of section.entries)
                 group.add(this.row(entry));
@@ -68,7 +78,7 @@ export class KeybindingsPage {
 
     private row(entry: ShortcutEntry): Adw.ActionRow {
         const row = new Adw.ActionRow({ title: entry.title, activatable: true });
-        const label = new Gtk.ShortcutLabel({ disabled_text: 'Desativado', valign: Gtk.Align.CENTER });
+        const label = new Gtk.ShortcutLabel({ disabled_text: _('Disabled'), valign: Gtk.Align.CENTER });
         const warning = new Gtk.Image({
             icon_name: 'dialog-warning-symbolic',
             valign: Gtk.Align.CENTER,
@@ -80,11 +90,11 @@ export class KeybindingsPage {
             label.set_accelerator(accelerator);
             const owner = this.conflicts.find(accelerator);
             warning.set_visible(owner !== null);
-            row.set_subtitle(owner ? `Já usado por “${owner}”` : '');
+            row.set_subtitle(owner ? _('Already used by “%s”').replace('%s', owner) : '');
         };
         sync();
 
-        const reset = new Gtk.Button({ icon_name: 'edit-undo-symbolic', valign: Gtk.Align.CENTER, tooltip_text: 'Restaurar padrão' });
+        const reset = new Gtk.Button({ icon_name: 'edit-undo-symbolic', valign: Gtk.Align.CENTER, tooltip_text: _('Restore default') });
         reset.add_css_class('flat');
         reset.connect('clicked', () => this.settings.reset(entry.key));
 

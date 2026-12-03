@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 
+import { _ } from '../translator/index.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -44,6 +45,12 @@ export class PanelIndicator {
             this.icon.opacity = config.tilingEnabled ? 255 : DISABLED_OPACITY;
     }
 
+    /** Recreates the menu, e.g. so its texts follow a new interface language. */
+    rebuild(): void {
+        this.destroy();
+        this.sync();
+    }
+
     destroy(): void {
         this.button?.destroy();
         this.button = null;
@@ -60,12 +67,12 @@ export class PanelIndicator {
         button.add_child(icon);
 
         const menu = button.menu as PopupMenu.PopupMenu;
-        const toggle = new PopupMenu.PopupSwitchMenuItem('Tiling automático', this.configuration.current.tilingEnabled);
+        const toggle = new PopupMenu.PopupSwitchMenuItem(_('Automatic tiling'), this.configuration.current.tilingEnabled);
         toggle.connect('toggled', (_item: PopupMenu.PopupSwitchMenuItem, state: boolean) =>
             this.configuration.setTilingEnabled(state));
         menu.addMenuItem(toggle);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        const settings = new PopupMenu.PopupImageMenuItem('Configurações', 'emblem-system-symbolic');
+        const settings = new PopupMenu.PopupImageMenuItem(_('Settings'), 'emblem-system-symbolic');
         settings.connect('activate', () => this.opener.openPreferences());
         menu.addMenuItem(settings);
 

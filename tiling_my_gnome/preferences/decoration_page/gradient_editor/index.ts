@@ -3,12 +3,13 @@ import Adw from 'gi://Adw';
 import type Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
+import { _ } from '../../../translator/index.js';
+
 import { BorderPainter } from '../../../border_painter/index.js';
-import { InvalidGradientError } from '../../../gradient_parser/index.js';
+import { InvalidGradientError, MAX_GRADIENT_COLORS } from '../../../gradient_parser/index.js';
 import type { Gradient, GradientParser } from '../../../gradient_parser/index.js';
 import type { ColorPicker } from './color_picker/index.js';
 
-const MAX_COLORS = 10;
 const PREVIEW_HEIGHT = 150;
 
 /**
@@ -61,15 +62,15 @@ export class GradientEditor {
         group.add(previewFrame);
 
         // Colors
-        const colorsRow = new Adw.ActionRow({ title: 'Cores', subtitle: 'Da primeira à última, ao longo do ângulo' });
+        const colorsRow = new Adw.ActionRow({ title: _('Colors'), subtitle: _('From first to last, along the angle') });
         const colorsBox = new Gtk.Box({ spacing: 6, valign: Gtk.Align.CENTER });
         colorsRow.add_suffix(colorsBox);
         group.add(colorsRow);
 
         // Angle
         const angleRow = Adw.SpinRow.new_with_range(0, 359, 1);
-        angleRow.set_title('Ângulo');
-        angleRow.set_subtitle('0° = esquerda → direita, 90° = cima → baixo');
+        angleRow.set_title(_('Angle'));
+        angleRow.set_subtitle(_('0° = left → right, 90° = top → bottom'));
         angleRow.connect('notify::value', () => {
             if (!updating && Math.round(angleRow.get_value()) !== Math.round(gradient.angle))
                 save({ ...gradient, angle: angleRow.get_value() });
@@ -77,14 +78,14 @@ export class GradientEditor {
         group.add(angleRow);
 
         // Raw expression
-        const expressionRow = new Adw.EntryRow({ title: 'Expressão (sintaxe do Hyprland)', show_apply_button: true });
+        const expressionRow = new Adw.EntryRow({ title: _('Expression (Hyprland syntax)'), show_apply_button: true });
         expressionRow.connect('apply', () => {
             try {
                 expressionRow.remove_css_class('error');
                 save(this.parser.parse(expressionRow.get_text()));
             } catch (error) {
                 expressionRow.add_css_class('error');
-                this.toast(expressionRow, error instanceof InvalidGradientError ? error.message : 'Expressão inválida.');
+                this.toast(expressionRow, error instanceof InvalidGradientError ? this.describe(error) : _('Invalid expression.'));
             }
         });
         group.add(expressionRow);
@@ -97,17 +98,17 @@ export class GradientEditor {
                 child = next;
             }
             gradient.colors.forEach((color, index) => {
-                colorsBox.append(this.colorPicker.create(color, `Cor ${index + 1}`, picked => {
+                colorsBox.append(this.colorPicker.create(color, _('Color %d').replace('%d', String(index + 1)), picked => {
                     const colors = [...gradient.colors];
                     colors[index] = picked;
                     save({ ...gradient, colors }, false);
                 }));
             });
             if (gradient.colors.length > 1)
-                colorsBox.append(this.iconButton('list-remove-symbolic', 'Remover a última cor', () =>
+                colorsBox.append(this.iconButton('list-remove-symbolic', _('Remove the last color'), () =>
                     save({ ...gradient, colors: gradient.colors.slice(0, -1) })));
-            if (gradient.colors.length < MAX_COLORS)
-                colorsBox.append(this.iconButton('list-add-symbolic', 'Adicionar cor', () => {
+            if (gradient.colors.length < MAX_GRADIENT_COLORS)
+                colorsBox.append(this.iconButton('list-add-symbolic', _('Add color'), () => {
                     const last = gradient.colors[gradient.colors.length - 1] ?? { red: 1, green: 1, blue: 1, alpha: 1 };
                     save({ ...gradient, colors: [...gradient.colors, last] });
                 }));
@@ -172,6 +173,22 @@ export class GradientEditor {
             return this.parser.parse(this.settings.get_string(key));
         } catch {
             return this.parser.parse(this.settings.get_default_value(key)?.unpack() as string);
+        }
+    }
+
+    /** The parser's reason, in the user's language. */
+    private describe(error: InvalidGradientError): string {
+        switch (error.reason) {
+        case 'no-colors':
+            return _('The gradient needs at least one color.');
+        case 'too-many-colors':
+            return _('A gradient accepts at most %d colors.').replace('%d', String(MAX_GRADIENT_COLORS));
+        case 'unknown-token':
+            return _('“%s” is neither a color nor an angle.').replace('%s', error.token);
+        case 'invalid-hex':
+            return _('“%s” is not a valid hexadecimal color.').replace('%s', error.token);
+        case 'invalid-color':
+            return _('“%s” is not a valid color.').replace('%s', error.token);
         }
     }
 

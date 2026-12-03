@@ -3,6 +3,8 @@ import Gdk from 'gi://Gdk';
 import type Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
+import { _ } from '../../../translator/index.js';
+
 /**
  * ShortcutCapture — a dialog that records the next key combination and
  * stores it in a keybinding key. Esc cancels, Backspace disables.
@@ -13,9 +15,9 @@ export class ShortcutCapture {
     open(parent: Gtk.Widget, key: string, title: string): void {
         const dialog = new Adw.AlertDialog({
             heading: title,
-            body: 'Pressione a nova combinação de teclas.\nEsc cancela · Backspace desativa o atalho.',
+            body: _('Press the new key combination.\nEsc cancels · Backspace disables the shortcut.'),
         });
-        dialog.add_response('cancel', 'Cancelar');
+        dialog.add_response('cancel', _('Cancel'));
 
         // Let the shell pass Super/Alt combinations to us while recording.
         const surface = parent.get_root()?.get_surface();

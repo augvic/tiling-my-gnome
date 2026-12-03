@@ -16,19 +16,39 @@ export class Preferences {
         private readonly keybindings: KeybindingsPage,
     ) {}
 
+    private pages: Adw.PreferencesPage[] = [];
+
     fill(window: Adw.PreferencesWindow): void {
         window.set_default_size(760, 820);
         window.set_search_enabled(true);
-        window.add(this.general.build());
-        window.add(this.layouts.build());
-        window.add(this.decoration.build());
-        window.add(this.rules.build());
-        window.add(this.keybindings.build());
+        this.addPages(window);
+    }
+
+    /** Builds every page again, e.g. after the interface language changed. */
+    rebuild(window: Adw.PreferencesWindow): void {
+        for (const page of this.pages)
+            window.remove(page);
+        this.addPages(window);
+        const first = this.pages[0];
+        if (first)
+            window.set_visible_page(first);
+    }
+
+    private addPages(window: Adw.PreferencesWindow): void {
+        this.pages = [
+            this.general.build(),
+            this.layouts.build(),
+            this.decoration.build(),
+            this.rules.build(),
+            this.keybindings.build(),
+        ];
+        for (const page of this.pages)
+            window.add(page);
     }
 }
 
 export { ColorPicker, DecorationPage, GradientEditor } from './decoration_page/index.js';
-export { GeneralPage } from './general_page/index.js';
+export { DefaultsReset, GeneralPage } from './general_page/index.js';
 export { ConflictFinder, KeybindingsPage, ShortcutCapture } from './keybindings_page/index.js';
 export { LayoutsPage } from './layouts_page/index.js';
 export { RowFactory } from './row_factory/index.js';

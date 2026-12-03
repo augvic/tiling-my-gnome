@@ -4,16 +4,30 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import type { LayoutName } from '../configuration/index.js';
+
 const VISIBLE_MS = 900;
 const FADE_MS = 200;
 
 /**
- * LayoutIndicator — a short on-screen label ("dwindle", "master", …)
+ * LayoutIndicator — a short on-screen label ("Dwindle", "Master", …)
  * shown in the middle of a monitor when its layout changes.
  */
 export class LayoutIndicator {
     private label: St.Label | null = null;
     private hideSourceId = 0;
+
+    /** Announces `layout` by its display name (layout names are never translated). */
+    showLayout(monitorIndex: number, layout: LayoutName): void {
+        const names: Record<LayoutName, string> = {
+            dwindle: 'Dwindle',
+            master: 'Master',
+            grid: 'Grid',
+            columns: 'Columns',
+            monocle: 'Monocle',
+        };
+        this.show(monitorIndex, names[layout]);
+    }
 
     show(monitorIndex: number, text: string): void {
         const monitor = Main.layoutManager.monitors[monitorIndex] ?? Main.layoutManager.primaryMonitor;

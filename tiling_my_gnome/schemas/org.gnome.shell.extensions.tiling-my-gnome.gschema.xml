@@ -7,6 +7,20 @@
       <default>true</default>
       <summary>Enable automatic tiling</summary>
     </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value=""/>
+        <choice value="en"/>
+        <choice value="pt_BR"/>
+        <choice value="pt"/>
+        <choice value="es"/>
+        <choice value="fr"/>
+        <choice value="it"/>
+        <choice value="ru"/>
+      </choices>
+      <default>''</default>
+      <summary>Interface language ('' follows the system language)</summary>
+    </key>
     <key name="show-panel-icon" type="b">
       <default>true</default>
       <summary>Show an icon in the top bar to toggle tiling and open the preferences</summary>

@@ -4,8 +4,11 @@ SRC       := tiling_my_gnome
 BUILD     := build/$(SRC)
 DIST      := dist
 INSTALL   := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
+DOMAIN    := tiling-my-gnome
+PO_DIR    := $(SRC)/po
+POT       := $(PO_DIR)/$(DOMAIN).pot
 
-.PHONY: all build test typecheck schemas pack install uninstall enable disable clean logs
+.PHONY: all build test typecheck pot po pack install uninstall enable disable clean logs
 
 all: build
 
@@ -27,17 +30,32 @@ build: node_modules
 	mkdir -p $(BUILD)/schemas
 	cp $(SRC)/schemas/*.gschema.xml $(BUILD)/schemas/
 	glib-compile-schemas $(BUILD)/schemas
+	@for po in $(PO_DIR)/*.po; do \
+		lang=$$(basename $$po .po); \
+		mkdir -p $(BUILD)/locale/$$lang/LC_MESSAGES; \
+		msgfmt --check -o $(BUILD)/locale/$$lang/LC_MESSAGES/$(DOMAIN).mo $$po || exit 1; \
+	done
+
+# Extract every _('…') string from the sources into the translation template.
+pot:
+	xgettext --no-wrap --from-code=UTF-8 --language=JavaScript --keyword=_ --add-comments=Translators: \
+		--package-name="Tiling My GNOME" --msgid-bugs-address="https://github.com/augvic/tiling-my-gnome/issues" \
+		--output=$(POT) $$(find $(SRC) -name '*.ts' | sort)
+
+# Bring every translation up to date with the template (new strings appear untranslated).
+po: pot
+	@for po in $(PO_DIR)/*.po; do msgmerge --update --no-wrap --backup=none --quiet $$po $(POT); done
 
 pack: build
 	mkdir -p $(DIST)
 	cd $(BUILD) && zip -qr ../../$(DIST)/$(UUID).shell-extension.zip .
-	@echo "Pacote: $(DIST)/$(UUID).shell-extension.zip"
+	@echo "Package: $(DIST)/$(UUID).shell-extension.zip"
 
 install: build
 	rm -rf $(INSTALL)
 	mkdir -p $(INSTALL)
 	cp -r $(BUILD)/. $(INSTALL)/
-	@echo "Instalado em $(INSTALL). Faça logout/login (Wayland) e rode: make enable"
+	@echo "Installed to $(INSTALL). Log out and back in (Wayland), then run: make enable"
 
 uninstall:
 	rm -rf $(INSTALL)

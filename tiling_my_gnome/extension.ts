@@ -13,6 +13,7 @@ import { PanelIndicator } from './panel_indicator/index.js';
 import { Logger } from './logger/index.js';
 import { ResizeHandles } from './resize_handles/index.js';
 import { ShellEvents } from './shell_events/index.js';
+import { Translator, useTranslator } from './translator/index.js';
 import { WindowCapture } from './window_capture/index.js';
 import {
     BoundaryResizer, Columns, Dwindle, GapApplier, Grid, Layouts, Master, Monocle,
@@ -41,10 +42,15 @@ export default class TilingMyGnomeExtension extends Extension {
     private runtime: Runtime | null = null;
 
     override enable(): void {
+        // Texts follow the user's language (locale/<lang>/LC_MESSAGES/tiling-my-gnome.mo).
+        this.initTranslations();
         // Configuration
         const logger = new Logger('tiling-my-gnome');
         const settings = this.getSettings();
         const configuration = new Configuration(settings, new GradientParser(), logger);
+        const translator = new Translator(`${this.path}/locale`, 'tiling-my-gnome');
+        translator.setLanguage(configuration.current.language);
+        useTranslator(translator);
 
         // Infrastructure
         const filter = new WindowFilter(configuration);
@@ -97,6 +103,10 @@ export default class TilingMyGnomeExtension extends Extension {
             decorations.applyConfiguration(config, key);
             if (key === 'tiling-enabled' || key === 'show-panel-icon')
                 panel.sync(config);
+            if (key === 'language') {
+                translator.setLanguage(config.language);
+                panel.rebuild();
+            }
         });
         reveal.enable();
         panel.sync();
@@ -118,6 +128,7 @@ export default class TilingMyGnomeExtension extends Extension {
         runtime.tiler.destroy();
         runtime.indicator.destroy();
         runtime.configuration.destroy();
+        useTranslator(null);
         this.runtime = null;
     }
 }

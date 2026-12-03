@@ -1,6 +1,8 @@
 import type Cairo from 'cairo';
 import Gtk from 'gi://Gtk';
 
+import { _ } from '../../../../translator/index.js';
+
 import type { GradientParser, Rgba } from '../../../../gradient_parser/index.js';
 
 /** A color as hue (0..360), saturation, value and alpha (0..1). */
@@ -107,7 +109,7 @@ export class ColorPicker {
             hexpand: true,
             max_length: 9,
             placeholder_text: '#rrggbbaa',
-            tooltip_text: 'Hexadecimal: #rrggbb ou #rrggbbaa (Enter para aplicar)',
+            tooltip_text: _('Hexadecimal: #rrggbb or #rrggbbaa (Enter to apply)'),
         });
         hexEntry.add_css_class('monospace');
 
@@ -179,13 +181,13 @@ export class ColorPicker {
         const title_ = new Gtk.Label({ label: title, xalign: 0 });
         title_.add_css_class('heading');
         const hexRow = new Gtk.Box({ spacing: 8 });
-        hexRow.append(new Gtk.Label({ label: 'Hex' }));
+        hexRow.append(new Gtk.Label({ label: _('Hex') }));
         hexRow.append(hexEntry);
 
         content.append(title_);
         content.append(field);
-        content.append(this.labeled('Matiz', hueStrip));
-        content.append(this.labeled('Transparência', alphaStrip));
+        content.append(this.labeled(_('Hue'), hueStrip));
+        content.append(this.labeled(_('Transparency'), alphaStrip));
         content.append(hexRow);
         content.append(palette);
         return button;
