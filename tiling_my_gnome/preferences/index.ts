@@ -1,4 +1,5 @@
 import type Adw from 'gi://Adw';
+import GLib from 'gi://GLib';
 
 import type { DecorationPage } from './decoration_page/index.js';
 import type { GeneralPage } from './general_page/index.js';
@@ -26,6 +27,10 @@ export class Preferences {
         window.set_size_request(MIN_WIDTH, -1);
         window.set_search_enabled(true);
         this.addPages(window);
+        // Every page opens at its very top, with nothing focused: GTK would
+        // otherwise focus the page's first field (and keep the old scroll).
+        window.connect('notify::visible-page', () => this.showFromTop(window));
+        window.connect('map', () => this.showFromTop(window));
     }
 
     /** Builds every page again, e.g. after the interface language changed. */
@@ -36,6 +41,17 @@ export class Preferences {
         const first = this.pages[0];
         if (first)
             window.set_visible_page(first);
+    }
+
+    private showFromTop(window: Adw.PreferencesWindow): void {
+        window.get_visible_page()?.scroll_to_top();
+        window.set_focus(null);
+        // GTK moves the focus into the new page after this signal: drop it again.
+        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            window.get_visible_page()?.scroll_to_top();
+            window.set_focus(null);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     private addPages(window: Adw.PreferencesWindow): void {

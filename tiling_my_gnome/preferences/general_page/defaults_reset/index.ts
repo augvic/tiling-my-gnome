@@ -19,21 +19,20 @@ export class DefaultsReset {
             start_icon_name: 'edit-undo-symbolic',
         });
         row.add_css_class('destructive-action');
-        DefaultsReset.wrapTitle(row);
+        DefaultsReset.showWholeTitle(row);
         row.connect('activated', () => this.confirm(row));
         return row;
     }
 
-    /** A button row cuts a long title with "…": let it wrap onto a second line instead. */
-    private static wrapTitle(widget: Gtk.Widget): void {
+    /**
+     * A button row cuts a long title with "…". It spans the whole window,
+     * so the title always fits on one line: keep it whole, never cut.
+     */
+    private static showWholeTitle(widget: Gtk.Widget): void {
         for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
-            if (child instanceof Gtk.Label) {
+            if (child instanceof Gtk.Label)
                 child.set_ellipsize(Pango.EllipsizeMode.NONE);
-                child.set_wrap(true);
-                child.set_wrap_mode(Pango.WrapMode.WORD);
-                child.set_justify(Gtk.Justification.CENTER);
-            }
-            DefaultsReset.wrapTitle(child);
+            DefaultsReset.showWholeTitle(child);
         }
     }
 

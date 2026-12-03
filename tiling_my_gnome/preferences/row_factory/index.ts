@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk';
 import Pango from 'gi://Pango';
 
 /** Widest the chosen option gets beside a row's title before it wraps (in characters). */
-const SELECTED_WIDTH_CHARS = 22;
+const SELECTED_WIDTH_CHARS = 16;
 /** Widest an option gets in the open drop-down before it wraps (in characters). */
 const LIST_WIDTH_CHARS = 40;
 
@@ -85,13 +85,20 @@ export class RowFactory {
                 justify: Gtk.Justification.RIGHT,
                 wrap: true,
                 wrap_mode: Pango.WrapMode.WORD,
-                max_width_chars: SELECTED_WIDTH_CHARS,
                 valign: Gtk.Align.CENTER,
             }));
         });
         factory.connect('bind', (_factory, object) => {
             const item = object as Gtk.ListItem;
-            (item.get_child() as Gtk.Label).set_label(RowFactory.text(item));
+            const label = item.get_child() as Gtk.Label;
+            const text = RowFactory.text(item);
+            label.set_label(text);
+            // A fixed width: the row measures its height for the lines at this
+            // width, so the label must never be squeezed narrower (into more
+            // lines than the row has room for) when the window is narrow.
+            const chars = Math.min(text.length, SELECTED_WIDTH_CHARS);
+            label.set_width_chars(chars);
+            label.set_max_width_chars(chars);
         });
         return factory;
     }
