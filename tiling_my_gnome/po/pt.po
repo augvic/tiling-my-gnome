@@ -411,8 +411,8 @@ msgid "Turn tiling on/off"
 msgstr "Ligar/desligar tiling"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:51
-msgid "Rearrange from scratch (floating windows back in, default sizes)"
-msgstr "Reorganizar do zero (repõe janelas soltas e tamanhos predefinidos)"
+msgid "Rearrange layout (floating windows back in, default sizes)"
+msgstr "Reorganizar disposição (repõe janelas soltas e tamanhos predefinidos)"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:66
 msgid "Shortcuts"

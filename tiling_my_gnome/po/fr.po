@@ -411,8 +411,8 @@ msgid "Turn tiling on/off"
 msgstr "Activer/désactiver le pavage"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:51
-msgid "Rearrange from scratch (floating windows back in, default sizes)"
-msgstr "Réorganiser de zéro (fenêtres détachées et tailles par défaut)"
+msgid "Rearrange layout (floating windows back in, default sizes)"
+msgstr "Réorganiser la disposition (fenêtres détachées et tailles par défaut)"
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:66
 msgid "Shortcuts"

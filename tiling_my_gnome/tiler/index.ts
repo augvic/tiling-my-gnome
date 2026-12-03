@@ -517,7 +517,7 @@ export class Tiler implements BorderVisibilityPolicy {
     }
 
     /**
-     * Rebuilds the active workspace's tiling from scratch: windows taken out
+     * Rearranges the active workspace ("Rearrange layout"): windows taken out
      * of the layout come back and sizes changed with the mouse or keyboard go
      * back to the defaults, within the layout each monitor is using.
      */

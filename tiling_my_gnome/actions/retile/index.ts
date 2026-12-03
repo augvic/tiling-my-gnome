@@ -1,7 +1,7 @@
 import type { Tiler } from '../../tiler/index.js';
 
 /**
- * Retile — rebuilds the active workspace's tiling from scratch: windows
+ * Retile ("Rearrange layout") — rearranges the active workspace: windows
  * taken out of the layout come back and resized proportions return to the
  * defaults, keeping the layout in use.
  */

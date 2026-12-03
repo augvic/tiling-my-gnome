@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiling My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/tiling-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-03 12:38-0300\n"
+"POT-Creation-Date: 2026-12-03 12:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -413,7 +413,7 @@ msgid "Turn tiling on/off"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:51
-msgid "Rearrange from scratch (floating windows back in, default sizes)"
+msgid "Rearrange layout (floating windows back in, default sizes)"
 msgstr ""
 
 #: tiling_my_gnome/preferences/keybindings_page/index.ts:66
