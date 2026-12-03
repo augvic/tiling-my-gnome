@@ -7,6 +7,10 @@
       <default>true</default>
       <summary>Enable automatic tiling</summary>
     </key>
+    <key name="show-panel-icon" type="b">
+      <default>true</default>
+      <summary>Show an icon in the top bar to toggle tiling and open the preferences</summary>
+    </key>
     <key name="default-layout" type="s">
       <choices>
         <choice value="dwindle"/>
@@ -173,7 +177,7 @@
     <key name="swap-right" type="as"><default><![CDATA[['<Super><Control><Shift>Right']]]></default><summary>Swap with window on the right</summary></key>
     <key name="swap-up" type="as"><default><![CDATA[['<Super><Control><Shift>Up']]]></default><summary>Swap with window above</summary></key>
     <key name="swap-down" type="as"><default><![CDATA[['<Super><Control><Shift>Down']]]></default><summary>Swap with window below</summary></key>
-    <key name="close-window" type="as"><default><![CDATA[['<Super>q']]]></default><summary>Close the focused window</summary></key>
+    <key name="close-window" type="as"><default><![CDATA[['<Super><Control>q']]]></default><summary>Close the focused window</summary></key>
     <key name="toggle-floating" type="as"><default><![CDATA[['<Super><Control>f']]]></default><summary>Toggle floating for the focused window</summary></key>
     <key name="cycle-layout" type="as"><default><![CDATA[['<Super><Control>space']]]></default><summary>Cycle the layout of the current workspace</summary></key>
     <key name="promote-master" type="as"><default><![CDATA[['<Super><Control>Return']]]></default><summary>Move the focused window to the first (master) position</summary></key>

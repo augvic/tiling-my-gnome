@@ -20,6 +20,7 @@ export class GeneralPage {
 
         page.add(r.group('Tiling', 'As janelas se organizam sozinhas conforme o layout de cada área de trabalho.', [
             r.switchRow('tiling-enabled', 'Organizar janelas automaticamente'),
+            r.switchRow('show-panel-icon', 'Ícone na barra superior', 'Menu para ligar/desligar o tiling e abrir estas configurações'),
             r.comboRow('default-layout', 'Layout padrão', 'Usado em toda área de trabalho; troque por área com o atalho de ciclo', LAYOUT_OPTIONS),
             r.comboRow('new-window-position', 'Posição da nova janela', 'Onde uma janela recém-aberta entra na ordem do layout', [
                 { value: 'after-focused', label: 'Depois da janela focada' },

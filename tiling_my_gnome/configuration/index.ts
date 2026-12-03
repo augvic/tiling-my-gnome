@@ -13,6 +13,7 @@ export type NewWindowPosition = (typeof NEW_WINDOW_POSITIONS)[number];
 /** A snapshot of every setting the shell side needs, read once per change. */
 export interface TilingConfiguration {
     readonly tilingEnabled: boolean;
+    readonly showPanelIcon: boolean;
     readonly defaultLayout: LayoutName;
     readonly newWindowPosition: NewWindowPosition;
     readonly focusNewWindows: boolean;
@@ -108,6 +109,7 @@ export class Configuration {
         const s = this.settings;
         return {
             tilingEnabled: s.get_boolean('tiling-enabled'),
+            showPanelIcon: s.get_boolean('show-panel-icon'),
             defaultLayout: this.choice(s.get_string('default-layout'), LAYOUT_NAMES, 'dwindle'),
             newWindowPosition: this.choice(s.get_string('new-window-position'), NEW_WINDOW_POSITIONS, 'after-focused'),
             focusNewWindows: s.get_boolean('focus-new-windows'),

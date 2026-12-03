@@ -9,6 +9,7 @@ import { Configuration } from './configuration/index.js';
 import { GradientParser } from './gradient_parser/index.js';
 import { Keybindings } from './keybindings/index.js';
 import { LayoutIndicator } from './layout_indicator/index.js';
+import { PanelIndicator } from './panel_indicator/index.js';
 import { Logger } from './logger/index.js';
 import { ResizeHandles } from './resize_handles/index.js';
 import { ShellEvents } from './shell_events/index.js';
@@ -28,6 +29,7 @@ interface Runtime {
     readonly indicator: LayoutIndicator;
     readonly events: ShellEvents;
     readonly handles: ResizeHandles;
+    readonly panel: PanelIndicator;
     readonly keybindings: Keybindings;
 }
 
@@ -82,6 +84,7 @@ export default class TilingMyGnomeExtension extends Extension {
         const events = new ShellEvents(tiler, decorations, logger);
         const keybindings = new Keybindings(settings, actions, logger);
         const handles = new ResizeHandles(tiler, logger);
+        const panel = new PanelIndicator(configuration, this, `${this.path}/icons/tiling-my-gnome-symbolic.svg`, this.uuid);
 
         // Wiring
         tiler.setRevealGate(decorations);
@@ -92,12 +95,15 @@ export default class TilingMyGnomeExtension extends Extension {
         configuration.onChanged((config, key) => {
             tiler.applyConfiguration(config, key);
             decorations.applyConfiguration(config, key);
+            if (key === 'tiling-enabled' || key === 'show-panel-icon')
+                panel.sync(config);
         });
         reveal.enable();
+        panel.sync();
         events.start();
         keybindings.register();
 
-        this.runtime = { configuration, tiler, decorations, indicator, events, handles, keybindings };
+        this.runtime = { configuration, tiler, decorations, indicator, events, handles, panel, keybindings };
     }
 
     override disable(): void {
@@ -105,6 +111,7 @@ export default class TilingMyGnomeExtension extends Extension {
         if (!runtime)
             return;
         runtime.keybindings.destroy();
+        runtime.panel.destroy();
         runtime.events.stop();
         runtime.handles.destroy();
         runtime.decorations.destroy();

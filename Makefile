@@ -23,6 +23,7 @@ build: node_modules
 	npx tsc
 	cp $(SRC)/metadata.json $(BUILD)/
 	cp $(SRC)/stylesheet.css $(BUILD)/
+	cp -r $(SRC)/icons $(BUILD)/
 	mkdir -p $(BUILD)/schemas
 	cp $(SRC)/schemas/*.gschema.xml $(BUILD)/schemas/
 	glib-compile-schemas $(BUILD)/schemas

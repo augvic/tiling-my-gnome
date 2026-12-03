@@ -111,7 +111,7 @@ Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. A
 | --- | --- |
 | Focus window left / right / up / down | `Super + Ctrl + ←/→/↑/↓` |
 | Swap with the neighbor (or move to the next monitor) | `Super + Ctrl + Shift + ←/→/↑/↓` |
-| Close the focused window | `Super + Q` |
+| Close the focused window | `Super + Ctrl + Q` |
 | Toggle floating | `Super + Ctrl + F` |
 | Next layout (current workspace and monitor) | `Super + Ctrl + Space` |
 | Promote to master / first slot | `Super + Ctrl + Enter` |

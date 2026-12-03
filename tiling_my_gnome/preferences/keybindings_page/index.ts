@@ -55,7 +55,7 @@ export class KeybindingsPage {
     build(): Adw.PreferencesPage {
         const page = new Adw.PreferencesPage({ title: 'Atalhos', icon_name: 'input-keyboard-symbolic' });
         page.add(new Adw.PreferencesGroup({
-            description: 'Clique numa linha para gravar um novo atalho. Atalhos que já são usados pelo GNOME aparecem com um aviso.',
+            description: 'Clique numa linha para gravar um novo atalho. Atalhos que já são usados pelo GNOME ou por outra extensão aparecem com um aviso.',
         }));
         for (const section of SECTIONS) {
             const group = new Adw.PreferencesGroup({ title: section.title });
@@ -80,7 +80,7 @@ export class KeybindingsPage {
             label.set_accelerator(accelerator);
             const owner = this.conflicts.find(accelerator);
             warning.set_visible(owner !== null);
-            row.set_subtitle(owner ? `Conflita com o atalho do GNOME “${owner}”` : '');
+            row.set_subtitle(owner ? `Já usado por “${owner}”` : '');
         };
         sync();
 
