@@ -78,6 +78,9 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 - **Layout changes**: windows glide to their new place when another window opens, closes, minimizes, swaps or is resized.
 - Configurable duration, and a switch to turn them off.
 
+### Top bar icon
+An icon in the top bar opens a menu to switch tiling on or off for the whole desktop and to open the preferences (it can be hidden in the preferences). `Super + Ctrl + T` does the same from the keyboard. To take a single window out of the layout — or put it back — use `Super + Ctrl + F` on it; the other windows re-tile around it.
+
 ### Preferences
 A full GTK4 / libadwaita preferences window (in Portuguese) with:
 - a **gradient editor**: one button per color stop, the angle, the raw Hyprland expression, and a **live animated preview** drawn with the same code as the real borders;
@@ -112,11 +115,11 @@ Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. A
 | Focus window left / right / up / down | `Super + Ctrl + ←/→/↑/↓` |
 | Swap with the neighbor (or move to the next monitor) | `Super + Ctrl + Shift + ←/→/↑/↓` |
 | Close the focused window | `Super + Ctrl + Q` |
-| Toggle floating | `Super + Ctrl + F` |
+| Take the focused window out of the layout / put it back (the others re-tile) | `Super + Ctrl + F` |
 | Next layout (current workspace and monitor) | `Super + Ctrl + Space` |
 | Promote to master / first slot | `Super + Ctrl + Enter` |
 | Grow / shrink the focused window | `Super + Ctrl + =` / `Super + Ctrl + -` |
-| Turn tiling on / off | `Super + Ctrl + T` |
+| Turn tiling on / off for the whole desktop | `Super + Ctrl + T` |
 | Re-apply the layout | `Super + Ctrl + R` |
 
 ## Installation
