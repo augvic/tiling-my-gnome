@@ -120,7 +120,7 @@ Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. A
 | Promote to master / first slot | `Super + Ctrl + Enter` |
 | Grow / shrink the focused window | `Super + Ctrl + =` / `Super + Ctrl + -` |
 | Turn tiling on / off for the whole desktop | `Super + Ctrl + T` |
-| Re-apply the layout | `Super + Ctrl + R` |
+| Rebuild the workspace's tiling from scratch: windows taken out of the layout come back, sizes and layout return to the defaults | `Super + Ctrl + R` |
 
 ## Installation
 

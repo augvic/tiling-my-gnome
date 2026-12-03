@@ -508,14 +508,41 @@ export class Tiler implements BorderVisibilityPolicy {
             this.placer.place(window, this.centeredRect(window), true);
             this.scheduleArrange(group);
         } else {
-            this.floating.delete(window);
-            if (this.raisedByUs.delete(window) && window.is_above())
-                window.unmake_above();
-            if (!this.filter.isTileable(window))
-                this.forcedTiled.add(window);
-            this.trackWindow(window, false);
+            this.returnToLayout(window);
         }
         this.notify();
+    }
+
+    /**
+     * Rebuilds the active workspace's tiling from scratch: windows taken out
+     * of the layout come back, sizes changed with the mouse or keyboard go
+     * back to the defaults, and each monitor gets the default layout again.
+     */
+    resetActiveWorkspace(): void {
+        const workspace = global.workspace_manager.get_active_workspace();
+        for (const window of [...this.floating]) {
+            if (window.get_workspace() === workspace && !window.minimized)
+                this.returnToLayout(window);
+        }
+        const config = this.config;
+        for (const group of this.groups.forWorkspace(workspace)) {
+            group.layout = config.defaultLayout;
+            group.masterRatio = config.masterRatio;
+            group.splits.length = 0;
+            group.weights.length = 0;
+            this.scheduleArrange(group);
+        }
+        this.notify();
+    }
+
+    /** Puts a window the user took out of the layout back in. */
+    private returnToLayout(window: Meta.Window): void {
+        this.floating.delete(window);
+        if (this.raisedByUs.delete(window) && window.is_above())
+            window.unmake_above();
+        if (!this.filter.isTileable(window))
+            this.forcedTiled.add(window);
+        this.trackWindow(window, false);
     }
 
     promoteMaster(): void {

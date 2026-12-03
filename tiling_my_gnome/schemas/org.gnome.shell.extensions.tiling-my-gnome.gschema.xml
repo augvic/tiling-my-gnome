@@ -184,7 +184,7 @@
     <key name="grow-ratio" type="as"><default><![CDATA[['<Super><Control>equal']]]></default><summary>Grow the focused window</summary></key>
     <key name="shrink-ratio" type="as"><default><![CDATA[['<Super><Control>minus']]]></default><summary>Shrink the focused window</summary></key>
     <key name="toggle-tiling" type="as"><default><![CDATA[['<Super><Control>t']]]></default><summary>Turn automatic tiling on or off</summary></key>
-    <key name="retile" type="as"><default><![CDATA[['<Super><Control>r']]]></default><summary>Re-apply the layout on the current workspace</summary></key>
+    <key name="retile" type="as"><default><![CDATA[['<Super><Control>r']]]></default><summary>Rebuild the current workspace's tiling from scratch (floating windows back in, default sizes and layout)</summary></key>
 
   </schema>
 </schemalist>

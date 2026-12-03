@@ -1,10 +1,14 @@
 import type { Tiler } from '../../tiler/index.js';
 
-/** Retile — re-apply the layout of the active workspace. */
+/**
+ * Retile — rebuilds the active workspace's tiling from scratch: windows
+ * taken out of the layout come back, resized proportions and per-monitor
+ * layouts return to the defaults.
+ */
 export class Retile {
     constructor(private readonly tiler: Tiler) {}
 
     execute(): void {
-        this.tiler.arrangeActiveWorkspace();
+        this.tiler.resetActiveWorkspace();
     }
 }

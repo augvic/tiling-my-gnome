@@ -39,7 +39,7 @@ const SECTIONS: readonly { title: string; entries: readonly ShortcutEntry[] }[] 
             { key: 'close-window', title: 'Fechar janela focada' },
             { key: 'toggle-floating', title: 'Alternar janela flutuante' },
             { key: 'toggle-tiling', title: 'Ligar/desligar tiling' },
-            { key: 'retile', title: 'Reorganizar área de trabalho' },
+            { key: 'retile', title: 'Reorganizar do zero (traz de volta janelas soltas, tamanhos e layout padrão)' },
         ],
     },
 ];
