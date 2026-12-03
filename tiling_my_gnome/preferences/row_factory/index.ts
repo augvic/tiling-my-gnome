@@ -1,6 +1,12 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
+
+/** Widest the chosen option gets beside a row's title before it wraps (in characters). */
+const SELECTED_WIDTH_CHARS = 22;
+/** Widest an option gets in the open drop-down before it wraps (in characters). */
+const LIST_WIDTH_CHARS = 40;
 
 export interface SpinRange {
     readonly min: number;
@@ -49,6 +55,10 @@ export class RowFactory {
             subtitle,
             model: Gtk.StringList.new(options.map(option => option.label)),
         });
+        // libadwaita's own item labels stop at 20 characters and end in "…",
+        // which cuts most option names in some languages: show them whole.
+        row.set_factory(this.selectedItemFactory());
+        row.set_list_factory(this.listItemFactory(row));
         const sync = (): void => {
             const index = options.findIndex(option => option.value === this.settings.get_string(key));
             if (index >= 0 && row.get_selected() !== index)
@@ -63,5 +73,66 @@ export class RowFactory {
         const id = this.settings.connect(`changed::${key}`, sync);
         row.connect('destroy', () => this.settings.disconnect(id));
         return row;
+    }
+
+    /** The chosen option, beside the row's title: wraps onto more lines instead of being cut. */
+    private selectedItemFactory(): Gtk.SignalListItemFactory {
+        const factory = new Gtk.SignalListItemFactory();
+        factory.connect('setup', (_factory, object) => {
+            const item = object as Gtk.ListItem;
+            item.set_child(new Gtk.Label({
+                xalign: 1,
+                justify: Gtk.Justification.RIGHT,
+                wrap: true,
+                wrap_mode: Pango.WrapMode.WORD,
+                max_width_chars: SELECTED_WIDTH_CHARS,
+                valign: Gtk.Align.CENTER,
+            }));
+        });
+        factory.connect('bind', (_factory, object) => {
+            const item = object as Gtk.ListItem;
+            (item.get_child() as Gtk.Label).set_label(RowFactory.text(item));
+        });
+        return factory;
+    }
+
+    /** The options in the drop-down: full text, and a check mark on the chosen one. */
+    private listItemFactory(row: Adw.ComboRow): Gtk.SignalListItemFactory {
+        const factory = new Gtk.SignalListItemFactory();
+        const handlers = new Map<Gtk.ListItem, number>();
+        factory.connect('setup', (_factory, object) => {
+            const item = object as Gtk.ListItem;
+            const box = new Gtk.Box({ spacing: 12 });
+            box.append(new Gtk.Label({
+                xalign: 0,
+                hexpand: true,
+                wrap: true,
+                wrap_mode: Pango.WrapMode.WORD,
+                max_width_chars: LIST_WIDTH_CHARS,
+            }));
+            box.append(new Gtk.Image({ icon_name: 'object-select-symbolic' }));
+            item.set_child(box);
+        });
+        factory.connect('bind', (_factory, object) => {
+            const item = object as Gtk.ListItem;
+            const box = item.get_child() as Gtk.Box;
+            (box.get_first_child() as Gtk.Label).set_label(RowFactory.text(item));
+            const check = box.get_last_child() as Gtk.Image;
+            const sync = (): void => check.set_opacity(row.get_selected_item() === item.get_item() ? 1 : 0);
+            sync();
+            handlers.set(item, row.connect('notify::selected-item', sync));
+        });
+        factory.connect('unbind', (_factory, object) => {
+            const item = object as Gtk.ListItem;
+            const id = handlers.get(item);
+            if (id !== undefined)
+                row.disconnect(id);
+            handlers.delete(item);
+        });
+        return factory;
+    }
+
+    private static text(item: Gtk.ListItem): string {
+        return (item.get_item() as Gtk.StringObject | null)?.get_string() ?? '';
     }
 }

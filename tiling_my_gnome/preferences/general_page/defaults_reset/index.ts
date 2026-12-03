@@ -1,6 +1,7 @@
 import Adw from 'gi://Adw';
 import type Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
 
 import { _ } from '../../../translator/index.js';
 
@@ -18,8 +19,22 @@ export class DefaultsReset {
             start_icon_name: 'edit-undo-symbolic',
         });
         row.add_css_class('destructive-action');
+        DefaultsReset.wrapTitle(row);
         row.connect('activated', () => this.confirm(row));
         return row;
+    }
+
+    /** A button row cuts a long title with "…": let it wrap onto a second line instead. */
+    private static wrapTitle(widget: Gtk.Widget): void {
+        for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+            if (child instanceof Gtk.Label) {
+                child.set_ellipsize(Pango.EllipsizeMode.NONE);
+                child.set_wrap(true);
+                child.set_wrap_mode(Pango.WrapMode.WORD);
+                child.set_justify(Gtk.Justification.CENTER);
+            }
+            DefaultsReset.wrapTitle(child);
+        }
     }
 
     private confirm(parent: Gtk.Widget): void {

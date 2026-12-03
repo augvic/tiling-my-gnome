@@ -6,6 +6,8 @@ import type { KeybindingsPage } from './keybindings_page/index.js';
 import type { LayoutsPage } from './layouts_page/index.js';
 import type { RulesPage } from './rules_page/index.js';
 
+const MIN_WIDTH = 400;
+
 /** Preferences — assembles the preferences window from its pages. */
 export class Preferences {
     constructor(
@@ -20,6 +22,8 @@ export class Preferences {
 
     fill(window: Adw.PreferencesWindow): void {
         window.set_default_size(760, 820);
+        // Narrower than this, the page tabs at the bottom cut their names in some languages.
+        window.set_size_request(MIN_WIDTH, -1);
         window.set_search_enabled(true);
         this.addPages(window);
     }
