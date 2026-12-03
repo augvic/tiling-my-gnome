@@ -13,6 +13,7 @@ Windows arrange themselves automatically, with configurable layouts, gaps, anima
 [![GJS](https://img.shields.io/badge/GJS-ES%20modules-F7DF1E?logo=javascript&logoColor=black)](https://gjs.guide/)
 [![GTK4 + libadwaita](https://img.shields.io/badge/Preferences-GTK4%20%2B%20libadwaita-4A86CF?logo=gtk&logoColor=white)](https://gnome.pages.gitlab.gnome.org/libadwaita/)
 [![Architecture: FCA](https://img.shields.io/badge/Architecture-Fractal%20Component-8A2BE2)](https://github.com/augvic/fractal-component-architecture)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 </div>
 
@@ -31,6 +32,7 @@ Windows arrange themselves automatically, with configurable layouts, gaps, anima
 - [Development](#development)
 - [Known limitations](#known-limitations)
 - [Credits](#credits)
+- [License](#license)
 
 ## Why
 
@@ -278,3 +280,8 @@ env HOME=$T/home XDG_CONFIG_HOME=$T/config XDG_DATA_HOME=$T/data \
 - Inspired by [Hyprland](https://hyprland.org/) — layouts, gradient border syntax and overall feel.
 - Built on the [Fractal Component Architecture](https://github.com/augvic/fractal-component-architecture) by Augusto Viceli.
 - Type definitions from [ts-for-gir / @girs](https://github.com/gjsify/ts-for-gir).
+
+## License
+
+Released under the [MIT License](LICENSE) © 2026 Augusto Viceli.
+The [Fractal Component Architecture](https://github.com/augvic/fractal-component-architecture) submodule keeps its own license (CC BY 4.0).

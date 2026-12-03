@@ -2,6 +2,7 @@
   "name": "tiling-my-gnome",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Hyprland-inspired tiling window manager extension for GNOME Shell",
   "type": "module",
   "scripts": {
