@@ -7,7 +7,7 @@ import { BorderPainter } from './border_painter/index.js';
 import { GradientParser } from './gradient_parser/index.js';
 import {
     ColorPicker, ConflictFinder, DecorationPage, DefaultsReset, GeneralPage, GradientEditor, KeybindingsPage, LayoutsPage,
-    Preferences, RowFactory, RulesPage, ShortcutCapture,
+    PageTransition, Preferences, RowFactory, RulesPage, ShortcutCapture,
 } from './preferences/index.js';
 import { Translator, useTranslator } from './translator/index.js';
 
@@ -29,7 +29,8 @@ export default class TilingMyGnomePreferences extends ExtensionPreferences {
             new LayoutsPage(rows),
             new DecorationPage(settings, rows, new GradientEditor(settings, gradientParser, new BorderPainter(), new ColorPicker(gradientParser))),
             new RulesPage(settings, rows),
-            new KeybindingsPage(settings, new ShortcutCapture(settings), new ConflictFinder()));
+            new KeybindingsPage(settings, new ShortcutCapture(settings), new ConflictFinder()),
+            new PageTransition());
         preferences.fill(window);
 
         // A new language applies right away: rebuild every page in it (after the
