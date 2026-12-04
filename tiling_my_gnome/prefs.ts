@@ -27,7 +27,7 @@ export default class TilingMyGnomePreferences extends ExtensionPreferences {
         const preferences = new Preferences(
             new GeneralPage(rows, new DefaultsReset(settings)),
             new LayoutsPage(rows),
-            new DecorationPage(settings, rows, new GradientEditor(settings, gradientParser, new BorderPainter(), new ColorPicker(gradientParser))),
+            new DecorationPage(rows, new GradientEditor(settings, gradientParser, new BorderPainter(), new ColorPicker(gradientParser))),
             new RulesPage(settings, rows),
             new KeybindingsPage(settings, new ShortcutCapture(settings), new ConflictFinder()),
             new PageTransition());

@@ -1,5 +1,5 @@
 import Adw from 'gi://Adw';
-import Gio from 'gi://Gio';
+import type Gtk from 'gi://Gtk';
 
 import { _ } from '../../translator/index.js';
 
@@ -9,7 +9,6 @@ import type { GradientEditor } from './gradient_editor/index.js';
 /** DecorationPage — borders, gradients, gradient animation and opacity. */
 export class DecorationPage {
     constructor(
-        private readonly settings: Gio.Settings,
         private readonly rows: RowFactory,
         private readonly gradientEditor: GradientEditor,
     ) {}
@@ -44,11 +43,10 @@ export class DecorationPage {
     }
 
     /** Only meaningful when automatic detection is off, so only shown then. */
-    private manualRadiusRow(): Adw.SpinRow {
+    private manualRadiusRow(): Gtk.ListBoxRow {
         const row = this.rows.spinRow('border-radius', _('Rounding'), _('Radius of the border corners, in pixels'),
             { min: 0, max: 60, step: 1, digits: 0 });
-        this.settings.bind('border-radius-auto', row, 'visible', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        return row;
+        return this.rows.shownWhen('border-radius-auto', false, row);
     }
 }
 

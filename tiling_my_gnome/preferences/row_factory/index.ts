@@ -7,6 +7,8 @@ import Pango from 'gi://Pango';
 const SELECTED_WIDTH_CHARS = 16;
 /** Widest an option gets in the open drop-down before it wraps (in characters). */
 const LIST_WIDTH_CHARS = 40;
+/** How long a row shown or hidden by a switch takes to slide and fade, in milliseconds. */
+const REVEAL_MS = 250;
 
 export interface SpinRange {
     readonly min: number;
@@ -73,6 +75,51 @@ export class RowFactory {
         const id = this.settings.connect(`changed::${key}`, sync);
         row.connect('destroy', () => this.settings.disconnect(id));
         return row;
+    }
+
+    /**
+     * Shows `row` only while the boolean `key` is `shownWhen`, sliding it open
+     * and fading it in (and back out) when the key changes. The row stays in
+     * its group's list: it is wrapped in a list row that leaves the list once
+     * hidden, so no empty line or extra separator is left behind.
+     */
+    shownWhen(key: string, shownWhen: boolean, row: Adw.PreferencesRow): Gtk.ListBoxRow {
+        const revealer = new Gtk.Revealer({
+            child: row,
+            transition_type: Gtk.RevealerTransitionType.SLIDE_DOWN,
+            transition_duration: REVEAL_MS,
+        });
+        const holder = new Gtk.ListBoxRow({ child: revealer, activatable: false, selectable: false, focusable: false });
+        let fade: Adw.TimedAnimation | null = null;
+        const sync = (): void => {
+            const shown = this.settings.get_boolean(key) === shownWhen;
+            // In the list first, so the revealer is on screen and slides open.
+            if (shown)
+                holder.set_visible(true);
+            revealer.set_reveal_child(shown);
+            // Already closed (as when built hidden): nothing to wait for.
+            if (!shown && !revealer.get_child_revealed())
+                holder.set_visible(false);
+            fade?.pause();
+            fade = new Adw.TimedAnimation({
+                widget: revealer,
+                value_from: revealer.get_opacity(),
+                value_to: shown ? 1 : 0,
+                duration: REVEAL_MS,
+                easing: Adw.Easing.EASE_OUT_CUBIC,
+                target: Adw.PropertyAnimationTarget.new(revealer, 'opacity'),
+            });
+            fade.play();
+        };
+        // Out of the list once fully closed (at once when not on screen).
+        revealer.connect('notify::child-revealed', () => {
+            if (!revealer.get_child_revealed() && !revealer.get_reveal_child())
+                holder.set_visible(false);
+        });
+        sync();
+        const id = this.settings.connect(`changed::${key}`, sync);
+        holder.connect('destroy', () => this.settings.disconnect(id));
+        return holder;
     }
 
     /** The chosen option, beside the row's title: wraps onto more lines instead of being cut. */
