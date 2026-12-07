@@ -178,6 +178,13 @@ export class WindowReveal {
         });
     }
 
+    /** Reveals without the pop-in: a full-screen window growing from the middle would look broken. */
+    private showInstantly(window: Meta.Window, entry: Pending, actor: Meta.WindowActor): void {
+        this.release(window, entry);
+        actor.opacity = 255;
+        this.notify(window);
+    }
+
     forget(window: Meta.Window): void {
         const entry = this.pending.get(window);
         if (entry)
@@ -200,7 +207,14 @@ export class WindowReveal {
     private check(window: Meta.Window): void {
         const entry = this.pending.get(window);
         const actor = this.actorOf(window);
-        if (!entry || (!entry.target && !entry.anywhere) || entry.probing || !actor)
+        if (!entry || !actor)
+            return;
+        // Full-screen windows never sit in a tile, so there is nothing to wait for: show them at once.
+        if (window.is_fullscreen()) {
+            this.showInstantly(window, entry, actor);
+            return;
+        }
+        if ((!entry.target && !entry.anywhere) || entry.probing)
             return;
         const frame = window.get_frame_rect();
         const target = entry.target;
