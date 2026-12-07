@@ -245,12 +245,19 @@ export class Tiler implements BorderVisibilityPolicy {
             return;
         }
         if (!this.filter.isTileable(window) && !this.forcedTiled.has(window)) {
+            this.placer.cancelWorkspaceTransfer(window);
             this.groups.remove(window);
             this.scheduleArrange(current);
             return;
         }
         const target = this.targetGroup(window);
+        const canAnimateTransfer = this.config.tilingEnabled && target && !this.grabbed.has(window)
+            && !window.minimized && !window.is_fullscreen() && !window.is_maximized();
+        if (!canAnimateTransfer)
+            this.placer.cancelWorkspaceTransfer(window);
         if (target && target !== current) {
+            if (canAnimateTransfer && target.workspace !== current.workspace && this.placer.rememberWorkspaceOrigin(window))
+                this.newcomers.delete(window);
             this.groups.insert(window, target, target.windows.length);
             this.scheduleArrange(target);
         }
@@ -344,7 +351,10 @@ export class Tiler implements BorderVisibilityPolicy {
     }
 
     arrangeActiveWorkspace(): void {
-        this.scheduleArrangeWorkspace(global.workspace_manager.get_active_workspace());
+        const workspace = global.workspace_manager.get_active_workspace();
+        if (this.config.tilingEnabled)
+            this.placer.restoreWorkspaceOrigins(workspace);
+        this.scheduleArrangeWorkspace(workspace);
     }
 
     pruneWorkspaces(): void {
@@ -501,6 +511,7 @@ export class Tiler implements BorderVisibilityPolicy {
 
         const group = this.groups.groupOf(window);
         if (group) {
+            this.placer.cancelWorkspaceTransfer(window);
             this.groups.remove(window);
             this.forcedTiled.delete(window);
             this.floating.add(window);
@@ -779,8 +790,8 @@ export class Tiler implements BorderVisibilityPolicy {
         if (!layout)
             return;
 
-        // Glide into place, except while the user drags an edge (must follow the mouse)
-        // and for windows that are just opening (GNOME animates those itself).
+        // Glide into place while the window is visible. During an edge drag,
+        // the layout normally follows the mouse directly.
         // After a Grid switched between rows and columns, the other windows glide to the
         // new alignment once, even while the user keeps dragging.
         const glide = this.glideOnce.delete(group);
@@ -790,7 +801,6 @@ export class Tiler implements BorderVisibilityPolicy {
             const cell = layout.arrangement.cells[index];
             if (!cell || this.grabbed.has(window))
                 return;
-            const animate = (glide || !liveResize) && !this.newcomers.has(window);
             const rect = this.gaps.windowRect(cell, layout.inner, layout.border);
             const previous = this.placed.get(window)?.rect;
             const frame = window.get_frame_rect();
@@ -803,7 +813,7 @@ export class Tiler implements BorderVisibilityPolicy {
                 // in case the app resized itself meanwhile.
                 this.later(OWN_MOVE_MS + 20, () => this.onWindowGeometryChanged(window));
             }
-            this.placer.place(window, rect, animate);
+            this.placer.place(window, rect, glide || !liveResize);
         });
 
         if (group.layout === 'monocle') {

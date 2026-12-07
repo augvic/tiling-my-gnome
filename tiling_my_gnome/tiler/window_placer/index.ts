@@ -47,19 +47,34 @@ export class WindowPlacer {
             window.unmaximize();
     }
 
+    rememberWorkspaceOrigin(window: Meta.Window): boolean {
+        return this.animator.enabled && !this.reveal.isHidden(window) && this.animator.rememberWorkspaceOrigin(window);
+    }
+
+    cancelWorkspaceTransfer(window: Meta.Window): void {
+        this.animator.cancelWorkspaceTransfer(window);
+    }
+
+    restoreWorkspaceOrigins(workspace: Meta.Workspace): void {
+        if (this.animator.enabled)
+            this.animator.restoreWorkspaceOrigins(workspace);
+    }
+
     /** Moves `window` to `rect`; glides there when `animate` and animations are on. */
     place(window: Meta.Window, rect: Rect, animate: boolean): void {
         if (this.reveal.isHidden(window))
             this.reveal.expect(window, rect);
         const frame = window.get_frame_rect();
-        if (frame.x === rect.x && frame.y === rect.y && frame.width === rect.width && frame.height === rect.height)
+        const moving = frame.x !== rect.x || frame.y !== rect.y || frame.width !== rect.width || frame.height !== rect.height;
+        if (animate && this.animator.enabled && !this.reveal.isHidden(window)) {
+            this.animator.prepare(window, rect, moving);
+        } else {
+            this.animator.cancelWorkspaceTransfer(window);
+            if (moving)
+                this.animator.reset(window);
+        }
+        if (!moving)
             return;
-        if (this.reveal.isHidden(window))
-            animate = false;
-        if (animate && this.animator.enabled)
-            this.animator.prepare(window);
-        else
-            this.animator.reset(window);
         window.move_frame(false, rect.x, rect.y);
         window.move_resize_frame(false, rect.x, rect.y, rect.width, rect.height);
     }

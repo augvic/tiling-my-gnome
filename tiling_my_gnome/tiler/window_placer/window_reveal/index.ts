@@ -12,7 +12,7 @@ import type { Rect } from '../../layouts/index.js';
 /** Safety net: no window ever stays invisible longer than this. */
 const MAX_HIDDEN_MS = 1200;
 /** The window grows from this scale while fading in. */
-const START_SCALE = 0.85;
+const START_SCALE = 0.8;
 /** Sample taken this far inside the bottom-right corner (clear of rounded corners). */
 const PROBE_INSET = 32;
 const PROBE_SIZE = 8;
@@ -161,18 +161,28 @@ export class WindowReveal {
             this.notify(window);
             return;
         }
-        actor.set_pivot_point(0.5, 0.5);
+        const frame = window.get_frame_rect();
+        const buffer = window.get_buffer_rect();
+        actor.set_pivot_point(
+            buffer.width > 0 ? (frame.x + frame.width / 2 - buffer.x) / buffer.width : 0.5,
+            buffer.height > 0 ? (frame.y + frame.height / 2 - buffer.y) / buffer.height : 0.5);
         actor.set_scale(START_SCALE, START_SCALE);
-        actor.ease({
-            opacity: 255,
-            scaleX: 1,
-            scaleY: 1,
+        const easing = {
             duration: this.configuration.current.animationDuration,
             mode: Clutter.AnimationMode.EASE_OUT_QUINT,
+        };
+        // A resize can take over the scale while the window is still fading in.
+        const scaleEasing = { ...easing, mode: Clutter.AnimationMode.EASE_IN_OUT_CUBIC };
+        actor.ease_property('scale-y', 1, scaleEasing);
+        actor.ease_property('scale-x', 1, {
+            ...scaleEasing,
+            onComplete: () => actor.set_pivot_point(0, 0),
+        });
+        actor.ease({
+            ...easing,
+            opacity: 255,
             onStopped: () => {
                 actor.opacity = 255;
-                actor.set_scale(1, 1);
-                actor.set_pivot_point(0, 0);
                 this.notify(window);
             },
         });
@@ -232,6 +242,7 @@ export class WindowReveal {
 
         // In place; but has the app drawn at this size yet? Look at the far corner.
         entry.probing = true;
+        const lastChange = entry.lastChange;
         const probe = {
             x: frame.x + frame.width - PROBE_INSET,
             y: frame.y + frame.height - PROBE_INSET,
@@ -242,6 +253,10 @@ export class WindowReveal {
             if (this.pending.get(window) !== entry)
                 return;
             entry.probing = false;
+            if (entry.target !== target || entry.lastChange !== lastChange) {
+                this.check(window);
+                return;
+            }
             if (pixbuf && this.capture.averageAlpha(pixbuf) >= DRAWN_ALPHA) {
                 // Drawn and in place; show it together with its border, never before.
                 if (this.gate && !this.gate.isReadyToReveal(window))

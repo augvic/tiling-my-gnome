@@ -1,12 +1,32 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import type Meta from 'gi://Meta';
+
+import type { InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { WorkspaceGroup } from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
 
 import type { Configuration } from '../../../configuration/index.js';
 import type { Rect } from '../../layouts/index.js';
 
-/** How long after a move request we still wait for the window to actually change. */
-const PENDING_MS = 600;
+/** Give the client time to commit the requested size before animating to a constrained size. */
+const GEOMETRY_WAIT_MS = 120;
+const LATE_GEOMETRY_MS = 600;
+const GEOMETRY_TOLERANCE = 2;
+const TRANSFORM_PROPERTIES = ['translation-x', 'translation-y', 'scale-x', 'scale-y'];
+const RESIZE_EASE_OUT_EXPONENT = 3.4;
+
+interface Placement {
+    readonly requested: Rect;
+    visual: Rect;
+    destination: Rect | null;
+    timeline: Clutter.Timeline | null;
+    waitId: number;
+}
+
+interface WorkspaceCloneFactory {
+    _createClone(actor: Meta.WindowActor): Clutter.Clone;
+}
 
 /**
  * WindowAnimator — makes layout changes glide instead of teleport.
@@ -15,122 +35,296 @@ const PENDING_MS = 600;
  * visually (translation + scale) and eases it into its new place.
  */
 export class WindowAnimator {
-    private readonly origins = new Map<Meta.Window, Rect>();
-    private readonly expiry = new Map<Meta.Window, number>();
+    private readonly placements = new Map<Meta.Window, Placement>();
+    private readonly workspaceTransfers = new Map<Meta.Window, { readonly origin: Rect; placedIn: Meta.Workspace | null }>();
     private readonly watched = new Set<Meta.Window>();
     /** Windows whose transform we are currently animating (and may therefore reset). */
     private readonly owned = new Set<Meta.Window>();
 
-    constructor(private readonly configuration: Configuration) {}
+    constructor(
+        private readonly configuration: Configuration,
+        private readonly injections: InjectionManager,
+    ) {}
 
     get enabled(): boolean {
         return this.configuration.current.animationsEnabled;
     }
 
-    /** Call right before moving/resizing `window`. */
-    prepare(window: Meta.Window): void {
+    enable(isTiled: (window: Meta.Window) => boolean): void {
+        const group = Object.getPrototypeOf(WorkspaceGroup.prototype) as WorkspaceCloneFactory;
+        if (typeof group._createClone !== 'function')
+            return;
+
+        const animator = this;
+        this.injections.overrideMethod(group, '_createClone', original =>
+            function (this: WorkspaceCloneFactory, actor: Meta.WindowActor): Clutter.Clone {
+                const clone = original.call(this, actor);
+                const window = actor.get_meta_window();
+                if (this instanceof WorkspaceGroup && animator.enabled
+                    && animator.configuration.current.tilingEnabled && window && isTiled(window))
+                    animator.syncWorkspaceClone(actor, clone);
+                return clone;
+            });
+    }
+
+    /** Capture the geometry before Mutter or the destination layout starts to move the window. */
+    rememberWorkspaceOrigin(window: Meta.Window): boolean {
+        const actor = this.actorOf(window);
+        if (!actor || this.workspaceTransfers.has(window))
+            return false;
+        this.watch(window, actor);
+        this.workspaceTransfers.set(window, { origin: this.visualRect(window, actor), placedIn: null });
+        this.stopPlacement(window);
+        return true;
+    }
+
+    cancelWorkspaceTransfer(window: Meta.Window): void {
+        if (this.workspaceTransfers.delete(window))
+            this.reset(window);
+    }
+
+    /** Set the first visible geometry even if Mutter has yet to map the actor. */
+    restoreWorkspaceOrigins(workspace: Meta.Workspace): void {
+        for (const [window, transfer] of this.workspaceTransfers) {
+            if (transfer.placedIn !== workspace || window.get_workspace() !== workspace)
+                continue;
+            const actor = this.actorOf(window);
+            if (actor)
+                this.applyVisualRect(window, actor, transfer.origin);
+        }
+    }
+
+    /** Hold the last visual geometry while Mutter and the client agree on the new frame. */
+    prepare(window: Meta.Window, requested: Rect, moving: boolean): void {
+        const transfer = this.workspaceTransfers.get(window);
+        const workspace = transfer && window.get_workspace();
+        if (transfer && workspace && !workspace.active) {
+            transfer.placedIn = workspace;
+            return;
+        }
+        if (!moving && !transfer)
+            return;
         const actor = this.actorOf(window);
         if (!actor)
             return;
-        this.watch(window);
-        this.origins.set(window, this.visualRect(window, actor));
+        const previous = this.placements.get(window);
+        if (!transfer && previous && this.sameRect(previous.requested, requested))
+            return;
 
-        const previous = this.expiry.get(window);
-        if (previous !== undefined)
-            GLib.source_remove(previous);
-        const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PENDING_MS, () => {
-            this.expiry.delete(window);
-            this.origins.delete(window);
+        this.watch(window, actor);
+        const visual = transfer?.origin ?? previous?.visual ?? this.visualRect(window, actor);
+        this.workspaceTransfers.delete(window);
+        this.stopPlacement(window);
+        for (const property of TRANSFORM_PROPERTIES)
+            actor.remove_transition(property);
+
+        const placement: Placement = { requested, visual, destination: null, timeline: null, waitId: 0 };
+        this.placements.set(window, placement);
+        placement.waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, GEOMETRY_WAIT_MS, () => {
+            placement.waitId = 0;
+            this.onGeometryChanged(window, actor, true);
             return GLib.SOURCE_REMOVE;
         });
-        this.expiry.set(window, id);
+        this.onGeometryChanged(window, actor);
     }
 
-    /** Snaps a window to its real geometry, dropping an animation of ours (never GNOME's own). */
+    /** Snaps a window to its real geometry, dropping a transform owned by the tiler. */
     reset(window: Meta.Window): void {
-        this.origins.delete(window);
+        this.stopPlacement(window);
         const actor = this.actorOf(window);
         if (!actor || !this.owned.delete(window))
             return;
-        for (const property of ['translation-x', 'translation-y', 'scale-x', 'scale-y'])
-            actor.remove_transition(property);
         actor.set_translation(0, 0, 0);
         actor.set_scale(1, 1);
+        actor.set_pivot_point(0, 0);
     }
 
     forget(window: Meta.Window): void {
-        const id = this.expiry.get(window);
-        if (id !== undefined)
-            GLib.source_remove(id);
-        this.expiry.delete(window);
-        this.origins.delete(window);
+        this.stopPlacement(window);
+        this.workspaceTransfers.delete(window);
         this.owned.delete(window);
-        if (this.watched.delete(window))
+        if (this.watched.delete(window)) {
             window.disconnectObject(this);
+            this.actorOf(window)?.disconnectObject(this);
+        }
+    }
+
+    private stopPlacement(window: Meta.Window): void {
+        const placement = this.placements.get(window);
+        if (!placement)
+            return;
+        this.placements.delete(window);
+        if (placement.waitId)
+            GLib.source_remove(placement.waitId);
+        const timeline = placement.timeline;
+        placement.timeline = null;
+        timeline?.stop();
     }
 
     destroy(): void {
+        this.injections.clear();
         for (const window of [...this.watched]) {
             this.reset(window);
             this.forget(window);
         }
     }
 
-    private watch(window: Meta.Window): void {
+    /** Shell paints its own clones while switching workspaces, using their own allocation and transform. */
+    private syncWorkspaceClone(actor: Meta.WindowActor, clone: Clutter.Clone): void {
+        // Preserve Shell's monitor-relative coordinates while following the window's allocation.
+        clone.add_constraint(new Clutter.BindConstraint({
+            source: actor, coordinate: Clutter.BindCoordinate.X, offset: clone.x - actor.x,
+        }));
+        clone.add_constraint(new Clutter.BindConstraint({
+            source: actor, coordinate: Clutter.BindCoordinate.Y, offset: clone.y - actor.y,
+        }));
+        clone.add_constraint(new Clutter.BindConstraint({ source: actor, coordinate: Clutter.BindCoordinate.SIZE }));
+        for (const property of ['pivot-point', 'translation-x', 'translation-y', 'scale-x', 'scale-y'])
+            actor.bind_property(property, clone, property, GObject.BindingFlags.SYNC_CREATE);
+    }
+
+    private watch(window: Meta.Window, actor: Meta.WindowActor): void {
         if (this.watched.has(window))
             return;
         this.watched.add(window);
+        const geometryChanged = (): void => this.onGeometryChanged(window, actor);
         window.connectObject(
-            'position-changed', () => this.onGeometryChanged(window),
-            'size-changed', () => this.onGeometryChanged(window),
+            'position-changed', geometryChanged,
+            'size-changed', geometryChanged,
             'unmanaging', () => this.forget(window),
             this);
+        actor.connectObject('notify::allocation', geometryChanged, this);
     }
 
-    private onGeometryChanged(window: Meta.Window): void {
-        const origin = this.origins.get(window);
-        const actor = this.actorOf(window);
-        if (!origin || !actor)
+    private onGeometryChanged(window: Meta.Window, actor: Meta.WindowActor, waited = false): void {
+        const placement = this.placements.get(window);
+        if (!placement)
             return;
-        const frame = window.get_frame_rect();
-        if (frame.width <= 0 || frame.height <= 0)
-            return;
-        const buffer = window.get_buffer_rect();
 
-        // Scale around the frame's top-left corner, so translation is just "frame offset".
-        actor.set_pivot_point(
-            buffer.width > 0 ? (frame.x - buffer.x) / buffer.width : 0,
-            buffer.height > 0 ? (frame.y - buffer.y) / buffer.height : 0);
-        actor.set_translation(origin.x - frame.x, origin.y - frame.y, 0);
-        actor.set_scale(origin.width / frame.width, origin.height / frame.height);
-        this.owned.add(window);
-        actor.ease({
-            translationX: 0,
-            translationY: 0,
-            scaleX: 1,
-            scaleY: 1,
-            duration: this.configuration.current.animationDuration,
-            mode: Clutter.AnimationMode.EASE_OUT_QUINT,
-            // A replaced (unfinished) animation must not drop ownership of the new one.
-            onStopped: (finished: boolean) => {
-                if (finished)
-                    this.owned.delete(window);
-            },
+        // Mutter can deliver position and size on different frames. The transform always
+        // displays the current animation pose, even when the underlying allocation changes.
+        this.applyVisualRect(window, actor, placement.visual);
+        const frame = this.allocatedFrame(window, actor);
+        if (placement.destination) {
+            if (this.sameRect(frame, placement.destination) || !this.sameRect(frame, placement.requested))
+                return;
+        } else if (!waited && !this.sameRect(frame, placement.requested)) {
+            return;
+        }
+        this.animate(window, actor, placement, frame);
+    }
+
+    private animate(window: Meta.Window, actor: Meta.WindowActor, placement: Placement, destination: Rect): void {
+        if (placement.waitId) {
+            GLib.source_remove(placement.waitId);
+            placement.waitId = 0;
+        }
+        placement.timeline?.stop();
+        const origin = placement.visual;
+        placement.destination = destination;
+
+        // Use Shell's easing duration to honor its animation and accessibility settings.
+        actor.save_easing_state();
+        actor.set_easing_duration(this.configuration.current.animationDuration);
+        const duration = actor.get_easing_duration();
+        actor.restore_easing_state();
+        if (!duration) {
+            this.reset(window);
+            return;
+        }
+        if (this.sameRect(origin, destination)) {
+            this.finishPlacement(window, placement, destination);
+            return;
+        }
+
+        const timeline = Clutter.Timeline.new_for_actor(global.stage, duration);
+        timeline.set_progress_mode(Clutter.AnimationMode.LINEAR);
+        placement.timeline = timeline;
+        timeline.connect('new-frame', () => {
+            const progress = 1 - (1 - timeline.get_progress()) ** RESIZE_EASE_OUT_EXPONENT;
+            placement.visual = interpolateRect(origin, destination, progress);
+            this.applyVisualRect(window, actor, placement.visual);
         });
+        timeline.connect('completed', () => {
+            if (this.placements.get(window) !== placement || placement.timeline !== timeline)
+                return;
+            placement.timeline = null;
+            const frame = this.allocatedFrame(window, actor);
+            if (this.sameRect(frame, destination))
+                this.finishPlacement(window, placement, destination);
+            else
+                this.animate(window, actor, placement, frame);
+        });
+        timeline.start();
+    }
+
+    private finishPlacement(window: Meta.Window, placement: Placement, destination: Rect): void {
+        if (this.sameRect(destination, placement.requested)) {
+            this.reset(window);
+            return;
+        }
+        // A slow client can still deliver the requested size after the interim animation.
+        placement.waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LATE_GEOMETRY_MS, () => {
+            placement.waitId = 0;
+            this.reset(window);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    private applyVisualRect(window: Meta.Window, actor: Meta.WindowActor, visual: Rect): void {
+        const frame = this.allocatedFrame(window, actor);
+        if (frame.width <= 0 || frame.height <= 0 || actor.width <= 0 || actor.height <= 0)
+            return;
+        actor.set_pivot_point((frame.x - actor.x) / actor.width, (frame.y - actor.y) / actor.height);
+        actor.set_translation(visual.x - frame.x, visual.y - frame.y, 0);
+        actor.set_scale(visual.width / frame.width, visual.height / frame.height);
+        this.owned.add(window);
+    }
+
+    /** The actor can still be painting its previous buffer when Meta.Window reports a new frame. */
+    private allocatedFrame(window: Meta.Window, actor: Meta.WindowActor): Rect {
+        const frame = window.get_frame_rect();
+        if (actor.width <= 0 || actor.height <= 0)
+            return frame;
+        const buffer = window.get_buffer_rect();
+        return {
+            x: actor.x + frame.x - buffer.x,
+            y: actor.y + frame.y - buffer.y,
+            width: actor.width + frame.width - buffer.width,
+            height: actor.height + frame.height - buffer.height,
+        };
+    }
+
+    private sameRect(a: Rect, b: Rect): boolean {
+        return Math.abs(a.x - b.x) <= GEOMETRY_TOLERANCE && Math.abs(a.y - b.y) <= GEOMETRY_TOLERANCE
+            && Math.abs(a.width - b.width) <= GEOMETRY_TOLERANCE && Math.abs(a.height - b.height) <= GEOMETRY_TOLERANCE;
     }
 
     /** Where the window currently appears on screen, including a running animation. */
     private visualRect(window: Meta.Window, actor: Meta.WindowActor): Rect {
-        const frame = window.get_frame_rect();
+        const frame = this.allocatedFrame(window, actor);
+        const [pivotX, pivotY] = actor.get_pivot_point();
+        const scaleX = actor.scale_x;
+        const scaleY = actor.scale_y;
         return {
-            x: frame.x + actor.translation_x,
-            y: frame.y + actor.translation_y,
-            width: frame.width * actor.scale_x,
-            height: frame.height * actor.scale_y,
+            x: frame.x + actor.translation_x + (actor.x + actor.width * pivotX - frame.x) * (1 - scaleX),
+            y: frame.y + actor.translation_y + (actor.y + actor.height * pivotY - frame.y) * (1 - scaleY),
+            width: frame.width * scaleX,
+            height: frame.height * scaleY,
         };
     }
 
     private actorOf(window: Meta.Window): Meta.WindowActor | null {
         return window.get_compositor_private() as Meta.WindowActor | null;
     }
+}
+
+/** Advance every edge together, so an edge shared by both tiles stays in place. */
+function interpolateRect(from: Rect, to: Rect, progress: number): Rect {
+    return {
+        x: from.x + (to.x - from.x) * progress,
+        y: from.y + (to.y - from.y) * progress,
+        width: from.width + (to.width - from.width) * progress,
+        height: from.height + (to.height - from.height) * progress,
+    };
 }

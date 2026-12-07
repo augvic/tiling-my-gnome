@@ -57,6 +57,7 @@ export default class TilingMyGnomeExtension extends Extension {
         const indicator = new LayoutIndicator();
         const capture = new WindowCapture();
         const reveal = new WindowReveal(configuration, capture, new InjectionManager());
+        const animator = new WindowAnimator(configuration, new InjectionManager());
 
         // Domain
         const weightedSplit = new WeightedSplit();
@@ -66,7 +67,7 @@ export default class TilingMyGnomeExtension extends Extension {
             new TileGroups(),
             new Layouts(new Dwindle(), new Master(weightedSplit), new Grid(), new Columns(weightedSplit), new Monocle()),
             new GapApplier(),
-            new WindowPlacer(new WindowAnimator(configuration), reveal),
+            new WindowPlacer(animator, reveal),
             new NeighborFinder(),
             new BoundaryResizer(),
             logger);
@@ -109,6 +110,7 @@ export default class TilingMyGnomeExtension extends Extension {
             }
         });
         reveal.enable();
+        animator.enable(window => tiler.isTiled(window));
         panel.sync();
         events.start();
         keybindings.register();

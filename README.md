@@ -75,7 +75,7 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 - Configurable **thickness**, borders on floating windows on/off, and **active / inactive opacity** (Hyprland's `active_opacity` / `inactive_opacity`).
 
 ### Animations
-- **Opening**: a new window stays invisible until it is in its tile, has drawn itself at that size and has its border ready — then it pops in (scales up from 85% while fading in). No more "opens small in the corner, then stretches".
+- **Opening**: a new window stays invisible until it is in its tile, has drawn itself at that size and has its border ready — then it scales up from 80% around the tile's center while fading in.
 - **Layout changes**: windows glide to their new place when another window opens, closes, minimizes, swaps or is resized.
 - Configurable duration, and a switch to turn them off.
 
