@@ -81,55 +81,6 @@ for (const name of ['dwindle', 'master', 'grid', 'columns']) {
     }
 }
 
-// Windows with a minimum size borrow from the cells that share their splits.
-{
-    const minimums = [{ width: 100, height: 100 }, { width: 580, height: 360 }, { width: 180, height: 130 }];
-    const expected = [
-        { x: 0, y: 0, width: 420, height: 600 },
-        { x: 420, y: 0, width: 580, height: 360 },
-        { x: 420, y: 360, width: 580, height: 240 },
-    ];
-    for (const name of ['dwindle', 'master'])
-        check(`${name} gives space to a taller and wider window on the right`,
-            eq(cellsOf(name, area, 3, { ...params, minimums }), expected));
-
-    const alternate = layouts.arrange('dwindle', area, 3, {
-        ...params, minimums: [{ width: 100, height: 100 }, { width: 310, height: 350 }, { width: 290, height: 350 }],
-    });
-    check('dwindle turns the inner split when two tall windows cannot stack',
-        eq(alternate.boundaries.map(line => line.axis), ['x', 'x'])
-        && eq(alternate.cells.map(cell => cell.width), [400, 310, 290]));
-
-    const stacked = layouts.arrange('dwindle', area, 2, {
-        ...params, minimums: [{ width: 700, height: 250 }, { width: 700, height: 250 }],
-    });
-    check('dwindle stacks windows whose minimum widths cannot fit side by side', stacked.boundaries[0].axis === 'y');
-
-    const fallback = layouts.arrange('dwindle', area, 4, {
-        ...params, minimums: Array.from({ length: 4 }, () => ({ width: 490, height: 290 })),
-    });
-    check('dwindle can fit four large windows in a temporary grid',
-        eq(fallback.cells, cellsOf('grid', area, 4, params))
-        && fallback.boundaries.every(boundary => boundary.target.kind === 'grid'));
-
-    const impossible = { ...params, minimums: [{ width: 1000, height: 600 }, { width: 1000, height: 600 }] };
-    check('dwindle retains valid cells when no tested arrangement can fit the minima',
-        eq(cellsOf('dwindle', area, 2, impossible), cellsOf('dwindle', area, 2, params)));
-
-    const columns = cellsOf('columns', area, 3, { ...params, minimums: [
-        { width: 500, height: 100 }, { width: 200, height: 100 }, { width: 120, height: 100 },
-    ] });
-    check('columns redistribute spare width while keeping the outer edges aligned',
-        columns[0].width === 500 && columns[1].width >= 200 && columns[2].width >= 120
-        && columns[2].x + columns[2].width === 1000);
-
-    const grid = cellsOf('grid', area, 3, { ...params, minimums: [
-        { width: 720, height: 410 }, { width: 150, height: 100 }, { width: 150, height: 150 },
-    ] });
-    check('grid redistributes both row height and column width',
-        grid[0].width === 720 && grid[0].height === 410 && grid[2].y === 410 && grid[2].height === 190);
-}
-
 // ── Boundaries + resizing ────────────────────────────────────────────────
 const resizer = new BoundaryResizer();
 {

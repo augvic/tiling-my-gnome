@@ -1,11 +1,11 @@
 import type Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import type GdkPixbuf from 'gi://GdkPixbuf';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import type Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 
-/** A region of the screen, in stage (logical pixel) coordinates. */
+/** A region in logical pixels, before the window's visual scale and translation. */
 export interface CaptureArea {
     readonly x: number;
     readonly y: number;
@@ -22,8 +22,24 @@ export type CaptureCallback = (pixbuf: GdkPixbuf.Pixbuf | null) => void;
  */
 export class WindowCapture {
     capture(actor: Meta.WindowActor, area: CaptureArea, callback: CaptureCallback): void {
-        // Mid-animation (scaled or shifted) the pixels are not where the window really is.
-        if (actor.scale_x !== 1 || actor.scale_y !== 1 || actor.translation_x !== 0 || actor.translation_y !== 0) {
+        const transformed = actor.scale_x !== 1 || actor.scale_y !== 1 || actor.translation_x !== 0 || actor.translation_y !== 0;
+        const sample = transformed ? this.project(actor, area) : area;
+        if (sample.width < 1 || sample.height < 1) {
+            callback(null);
+            return;
+        }
+        const x = Math.floor(sample.x);
+        const y = Math.floor(sample.y);
+        const clip = new Mtk.Rectangle({
+            x, y,
+            width: Math.ceil(sample.x + sample.width) - x,
+            height: Math.ceil(sample.y + sample.height) - y,
+        });
+        // Mutter clips the capture to the actor's allocation. A sample that
+        // crosses that boundary during a move cannot describe the whole corner.
+        if (transformed && (clip.x < Math.floor(actor.x) || clip.y < Math.floor(actor.y)
+            || clip.x + clip.width > Math.floor(actor.x) + Math.ceil(actor.width)
+            || clip.y + clip.height > Math.floor(actor.y) + Math.ceil(actor.height))) {
             callback(null);
             return;
         }
@@ -33,12 +49,7 @@ export class WindowCapture {
             // Paint as if fully opaque without touching the opacity property itself:
             // setting it would cancel a running fade-in and leave the window half transparent.
             actor.set_opacity_override(255);
-            content = actor.paint_to_content(new Mtk.Rectangle({
-                x: Math.round(area.x),
-                y: Math.round(area.y),
-                width: Math.max(1, Math.round(area.width)),
-                height: Math.max(1, Math.round(area.height)),
-            }));
+            content = actor.paint_to_content(clip);
         } catch {
             content = null;
         } finally {
@@ -51,12 +62,41 @@ export class WindowCapture {
         }
         const stream = Gio.MemoryOutputStream.new_resizable();
         Shell.Screenshot.composite_to_stream(texture, 0, 0, -1, -1, 1, null, 0, 0, 1, stream, (_source, result) => {
+            let pixels: GdkPixbuf.Pixbuf | null;
             try {
-                callback(Shell.Screenshot.composite_to_stream_finish(result));
+                pixels = Shell.Screenshot.composite_to_stream_finish(result);
+                if (pixels && transformed)
+                    pixels = this.restoreCoordinates(pixels, clip, sample, area);
             } catch {
-                callback(null);
+                pixels = null;
             }
+            callback(pixels);
         });
+    }
+
+    private project(actor: Meta.WindowActor, area: CaptureArea): CaptureArea {
+        const [pivotX, pivotY] = actor.get_pivot_point();
+        return {
+            x: area.x + actor.translation_x + (actor.x + actor.width * pivotX - area.x) * (1 - actor.scale_x),
+            y: area.y + actor.translation_y + (actor.y + actor.height * pivotY - area.y) * (1 - actor.scale_y),
+            width: area.width * actor.scale_x,
+            height: area.height * actor.scale_y,
+        };
+    }
+
+    /** Convert the capture back to window pixels, including unequal scales along the two axes. */
+    private restoreCoordinates(pixels: GdkPixbuf.Pixbuf, clip: Mtk.Rectangle, sample: CaptureArea, area: CaptureArea): GdkPixbuf.Pixbuf | null {
+        const width = Math.round(area.width);
+        const height = Math.round(area.height);
+        const restored = GdkPixbuf.Pixbuf.new(pixels.get_colorspace(), pixels.get_has_alpha(), pixels.get_bits_per_sample(), width, height);
+        if (!restored)
+            return null;
+        const scaleX = width * clip.width / (sample.width * pixels.get_width());
+        const scaleY = height * clip.height / (sample.height * pixels.get_height());
+        pixels.scale(restored, 0, 0, width, height,
+            (clip.x - sample.x) * width / sample.width, (clip.y - sample.y) * height / sample.height,
+            scaleX, scaleY, GdkPixbuf.InterpType.BILINEAR);
+        return restored;
     }
 
     /** Mean alpha (0..255) of a captured area. */

@@ -7,6 +7,6 @@ export class Columns implements Layout {
 
     arrange(area: Rect, count: number, params: LayoutParams): Arrangement {
         const indices = Array.from({ length: count }, (_, index) => index);
-        return this.weightedSplit.split(area, indices, params.weights, true, params.minimums);
+        return this.weightedSplit.split(area, indices, params.weights, true);
     }
 }

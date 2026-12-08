@@ -1,15 +1,24 @@
-import type Meta from 'gi://Meta';
+import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
-import type { Rect, Size } from '../layouts/index.js';
+import type { Rect } from '../layouts/index.js';
+import { TileSizeConstraint } from './tile_size_constraint/index.js';
 import type { WindowAnimator } from './window_animator/index.js';
 import type { RevealGate, RevealListener, WindowReveal } from './window_reveal/index.js';
+
+interface TilePlacement {
+    readonly tile: Rect;
+    readonly frame: Rect;
+    readonly forceSize: boolean;
+}
 
 /**
  * WindowPlacer — the only component that actually moves and resizes
  * windows: glides existing ones, and pops new ones in once they are placed.
  */
 export class WindowPlacer {
+    private readonly constraints = new Map<Meta.Window, InstanceType<typeof TileSizeConstraint>>();
+
     constructor(
         private readonly animator: WindowAnimator,
         private readonly reveal: WindowReveal,
@@ -61,20 +70,71 @@ export class WindowPlacer {
             this.animator.restoreWorkspaceOrigins(workspace);
     }
 
-    minimumSize(window: Meta.Window): Size {
-        const [hasMinimum, minimumWidth, minimumHeight] = window.get_min_size();
-        if (!hasMinimum)
-            return { width: 1, height: 1 };
-
-        // Mutter reports size hints in client coordinates. Tiles describe the visible frame.
-        const frame = window.client_rect_to_frame_rect(new Mtk.Rectangle({ width: minimumWidth, height: minimumHeight }));
-        return { width: Math.max(1, frame.width), height: Math.max(1, frame.height) };
+    /** XWayland can use an exact Mutter constraint. Wayland clients can keep drawing larger buffers. */
+    tilePlacement(window: Meta.Window, tile: Rect, workArea: Rect): TilePlacement {
+        const frame = this.fitMinimumSize(window, tile, workArea);
+        const forceSize = frame !== tile && window.get_client_type() === Meta.WindowClientType.X11;
+        return { tile, frame: forceSize ? tile : frame, forceSize };
     }
 
-    /** Finds a reachable tile when the requested layout could not fit the client minimum. */
-    fitMinimumSize(rect: Rect, minimum: Size, workArea: Rect): Rect {
-        const width = Math.max(rect.width, minimum.width);
-        const height = Math.max(rect.height, minimum.height);
+    placeTile(window: Meta.Window, placement: TilePlacement, animate: boolean): void {
+        if (placement.forceSize) {
+            const existing = this.constraints.get(window);
+            if (existing) {
+                existing.tile = placement.tile;
+            } else {
+                const constraint = new TileSizeConstraint();
+                constraint.tile = placement.tile;
+                window.add_external_constraint(constraint);
+                this.constraints.set(window, constraint);
+            }
+        } else {
+            this.removeConstraint(window);
+        }
+        this.place(window, placement.frame, animate, placement.tile === placement.frame ? undefined : placement.tile);
+    }
+
+    fittedTile(window: Meta.Window): Rect | undefined {
+        return this.animator.fittedTile(window);
+    }
+
+    float(window: Meta.Window, rect: Rect): void {
+        this.removeConstraint(window);
+        this.place(window, this.fitMinimumSize(window, rect, window.get_work_area_current_monitor()), true);
+    }
+
+    releaseTile(window: Meta.Window, restoreSize = true): void {
+        const forced = this.removeConstraint(window);
+        const fitted = !!this.fittedTile(window);
+        this.animator.reset(window);
+        if (forced || fitted)
+            this.reveal.expectAnywhere(window);
+        if (forced && restoreSize && !window.minimized && !window.is_maximized() && !window.is_fullscreen()) {
+            const frame = window.get_frame_rect();
+            const actual = this.fitMinimumSize(window, frame, window.get_work_area_current_monitor());
+            if (frame !== actual)
+                window.move_resize_frame(false, actual.x, actual.y, actual.width, actual.height);
+        }
+    }
+
+    private removeConstraint(window: Meta.Window): boolean {
+        const constraint = this.constraints.get(window);
+        if (!constraint)
+            return false;
+        this.constraints.delete(window);
+        window.remove_external_constraint(constraint);
+        return true;
+    }
+
+    private fitMinimumSize(window: Meta.Window, rect: Rect, workArea: Rect): Rect {
+        const [hasMinimum, minimumWidth, minimumHeight] = window.get_min_size();
+        if (!hasMinimum)
+            return rect;
+
+        // Mutter reports size hints in client coordinates. Tiles describe the visible frame.
+        const minimumFrame = window.client_rect_to_frame_rect(new Mtk.Rectangle({ width: minimumWidth, height: minimumHeight }));
+        const width = Math.max(rect.width, minimumFrame.width);
+        const height = Math.max(rect.height, minimumFrame.height);
         if (width === rect.width && height === rect.height)
             return rect;
 
@@ -89,17 +149,18 @@ export class WindowPlacer {
     }
 
     /** Moves `window` to `rect`; glides there when `animate` and animations are on. */
-    place(window: Meta.Window, rect: Rect, animate: boolean): void {
+    private place(window: Meta.Window, rect: Rect, animate: boolean, fit?: Rect): void {
         if (this.reveal.isHidden(window))
-            this.reveal.expect(window, rect);
+            this.reveal.expect(window, rect, fit && (scale => this.animator.revealFit(window, fit, scale)));
         const frame = window.get_frame_rect();
         const moving = frame.x !== rect.x || frame.y !== rect.y || frame.width !== rect.width || frame.height !== rect.height;
-        if (animate && this.animator.enabled && !this.reveal.isHidden(window)) {
-            this.animator.prepare(window, rect, moving);
+        const hidden = this.reveal.isHidden(window);
+        if (animate && this.animator.enabled && !hidden) {
+            this.animator.prepare(window, rect, moving, fit);
         } else {
             this.animator.cancelWorkspaceTransfer(window);
-            if (moving)
-                this.animator.reset(window);
+            if (!hidden && (moving || fit || this.fittedTile(window)))
+                this.animator.settleFit(window, fit);
         }
         if (!moving)
             return;
@@ -109,11 +170,14 @@ export class WindowPlacer {
     }
 
     forget(window: Meta.Window): void {
+        this.removeConstraint(window);
         this.animator.forget(window);
         this.reveal.forget(window);
     }
 
     destroy(): void {
+        for (const window of [...this.constraints.keys()])
+            this.releaseTile(window);
         this.reveal.destroy();
         this.animator.destroy();
     }

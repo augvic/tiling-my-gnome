@@ -231,16 +231,24 @@ export class WindowDecorations implements RevealGate {
             decoration?.whileHidden(() => this.cornerDetector.detect(window, actor, radii => {
                 if (!this.decorations.has(window))
                     return;
+                const previous = this.detected.get(window);
                 const blank = radii.topLeft === null && radii.topRight === null
                     && radii.bottomRight === null && radii.bottomLeft === null;
                 const attempts = this.blankAttempts.get(window) ?? 0;
-                if (blank && !this.detected.has(window) && attempts < BLANK_RETRIES) {
+                if (blank && !previous && attempts < BLANK_RETRIES) {
                     this.blankAttempts.set(window, attempts + 1);
                     this.scheduleDetection(window, BLANK_RETRY_MS);
                     return;
                 }
                 this.blankAttempts.delete(window);
-                this.detected.set(window, radii);
+                // An unreadable sample can occur mid-transition. Keep the last
+                // known radius for that corner, including a valid square corner.
+                this.detected.set(window, previous ? {
+                    topLeft: radii.topLeft ?? previous.topLeft,
+                    topRight: radii.topRight ?? previous.topRight,
+                    bottomRight: radii.bottomRight ?? previous.bottomRight,
+                    bottomLeft: radii.bottomLeft ?? previous.bottomLeft,
+                } : radii);
                 this.detectedSize.set(window, size);
                 this.refresh(window);
             }));

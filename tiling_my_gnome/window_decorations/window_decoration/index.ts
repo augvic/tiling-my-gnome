@@ -34,6 +34,8 @@ export class WindowDecoration {
     private angleOffset = 0;
     private width = 0;
     private height = 0;
+    private scaleX = 1;
+    private scaleY = 1;
     private opacityTouched = false;
 
     constructor(
@@ -42,7 +44,6 @@ export class WindowDecoration {
         private readonly painter: BorderPainter,
     ) {
         this.container = new St.Widget({ reactive: false, visible: false });
-        this.container.set_pivot_point(0.5, 0.5);
         this.strips = Array.from({ length: 4 }, () => {
             const strip: Strip = { area: new St.DrawingArea({ reactive: false }), x: 0, y: 0 };
             strip.area.connect('repaint', () => this.paint(strip));
@@ -50,7 +51,10 @@ export class WindowDecoration {
             return strip;
         });
         this.actor.add_child(this.container);
-        const syncScale = (): void => this.syncScale();
+        const syncScale = (): void => {
+            if (this.actor.scale_x !== this.scaleX || this.actor.scale_y !== this.scaleY)
+                this.sync();
+        };
         this.actor.connectObject('notify::scale-x', syncScale, 'notify::scale-y', syncScale, this);
     }
 
@@ -107,26 +111,37 @@ export class WindowDecoration {
         const thickness = this.state.thickness;
         const frame = this.window.get_frame_rect();
         const buffer = this.window.get_buffer_rect();
-        const width = frame.width + 2 * thickness;
-        const height = frame.height + 2 * thickness;
-        this.container.set_position(frame.x - buffer.x - thickness, frame.y - buffer.y - thickness);
+        const scaleX = this.actor.scale_x > 0 ? this.actor.scale_x : 1;
+        const scaleY = this.actor.scale_y > 0 ? this.actor.scale_y : 1;
+        const width = frame.width * scaleX + 2 * thickness;
+        const height = frame.height * scaleY + 2 * thickness;
+        // Inherit the window's movement and opacity, while drawing the ring in screen pixels.
+        this.container.set_position(frame.x - buffer.x - thickness / scaleX, frame.y - buffer.y - thickness / scaleY);
         this.container.set_size(width, height);
+        this.container.set_scale(1 / scaleX, 1 / scaleY);
 
-        const changed = width !== this.width || height !== this.height;
+        const changed = width !== this.width || height !== this.height || scaleX !== this.scaleX || scaleY !== this.scaleY;
         this.width = width;
         this.height = height;
-        this.syncScale();
+        this.scaleX = scaleX;
+        this.scaleY = scaleY;
 
         // Corners belong to the top/bottom strips, so they are radius-tall.
         const radii = this.state.radii;
-        const largest = Math.max(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft);
-        const band = Math.min(Math.ceil(thickness + largest), Math.floor(height / 2));
-        const middle = Math.max(0, height - 2 * band);
+        const largest = Math.min(Math.max(radii.topLeft, radii.topRight, radii.bottomRight, radii.bottomLeft),
+            frame.width / 2, frame.height / 2);
+        // Drawing areas round their surface sizes to whole pixels. Tile the strips on that grid.
+        const surfaceWidth = Math.ceil(width);
+        const surfaceHeight = Math.ceil(height);
+        const band = Math.min(Math.ceil(thickness + largest * scaleY), Math.floor(surfaceHeight / 2));
+        const bottom = Math.max(band, Math.floor(height - band));
+        const side = Math.min(Math.floor(surfaceWidth / 2), Math.ceil(thickness + largest * scaleX));
+        const right = Math.max(side, Math.floor(width - side));
         const boxes: [number, number, number, number][] = [
-            [0, 0, width, band],
-            [0, height - band, width, band],
-            [0, band, Math.min(band, width), middle],
-            [Math.max(0, width - band), band, Math.min(band, width), middle],
+            [0, 0, surfaceWidth, band],
+            [0, bottom, surfaceWidth, surfaceHeight - bottom],
+            [0, band, side, bottom - band],
+            [right, band, surfaceWidth - right, bottom - band],
         ];
         boxes.forEach(([x, y, w, h], index) => {
             const strip = this.strips[index];
@@ -146,18 +161,6 @@ export class WindowDecoration {
             strip.area.queue_repaint();
     }
 
-    private syncScale(): void {
-        if (!this.state?.visible || this.width <= 0 || this.height <= 0)
-            return;
-        // Keep the outer ring the same distance from the animated frame at every scale.
-        const padding = 2 * this.state.thickness;
-        const scaleX = this.actor.scale_x;
-        const scaleY = this.actor.scale_y;
-        this.container.set_scale(
-            scaleX > 0 ? 1 + padding * (1 / scaleX - 1) / this.width : 1,
-            scaleY > 0 ? 1 + padding * (1 / scaleY - 1) / this.height : 1);
-    }
-
     private paint(strip: Strip): void {
         if (!this.state)
             return;
@@ -169,6 +172,7 @@ export class WindowDecoration {
             height: this.height,
             thickness: this.state.thickness,
             radii: this.state.radii,
+            cornerScale: [this.scaleX, this.scaleY],
             gradient: this.state.gradient,
             angleOffset: this.angleOffset,
         });

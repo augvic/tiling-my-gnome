@@ -1,5 +1,4 @@
-import type { Arrangement, Boundary, GridState, Layout, LayoutParams, Rect, Size } from '../index.js';
-import { fitSliceSizes } from '../weighted_split/index.js';
+import type { Arrangement, Boundary, GridState, Layout, LayoutParams, Rect } from '../index.js';
 
 /** Rows × columns for a number of windows (filled row by row). */
 export interface GridShape {
@@ -28,22 +27,18 @@ export class Grid implements Layout {
         const shape = Grid.shape(count);
         const state = params.grid?.count === count ? params.grid : null;
         return shape.complete && state?.mode === 'columns'
-            ? this.byColumns(area, count, shape, state, params.minimums)
-            : this.byRows(area, count, shape, state, params.minimums);
+            ? this.byColumns(area, count, shape, state)
+            : this.byRows(area, count, shape, state);
     }
 
-    private byRows(area: Rect, count: number, shape: GridShape, state: GridState | null,
-        minimums?: readonly Size[]): Arrangement {
+    private byRows(area: Rect, count: number, shape: GridShape, state: GridState | null): Arrangement {
         const cells: Rect[] = [];
         const boundaries: Boundary[] = [];
+        const rowY = this.edges(area.y, area.height, this.weights(state?.rowWeights, shape.rows));
         const index = (row: number, column: number): number => row * shape.columns + column;
-        const minHeight = shape.rowLengths.map((length, row) =>
-            Math.max(...Array.from({ length }, (_, column) => minimums?.[index(row, column)]?.height ?? 0)));
-        const rowY = this.edges(area.y, area.height, this.weights(state?.rowWeights, shape.rows), minHeight);
 
         shape.rowLengths.forEach((length, row) => {
-            const minWidth = Array.from({ length }, (_, column) => minimums?.[index(row, column)]?.width ?? 0);
-            const columnX = this.edges(area.x, area.width, this.weights(state?.rowColumns[row], length), minWidth);
+            const columnX = this.edges(area.x, area.width, this.weights(state?.rowColumns[row], length));
             const top = rowY[row] ?? area.y;
             const bottom = rowY[row + 1] ?? area.y + area.height;
             for (let column = 0; column < length; column++) {
@@ -74,18 +69,14 @@ export class Grid implements Layout {
         return { cells, boundaries };
     }
 
-    private byColumns(area: Rect, count: number, shape: GridShape, state: GridState,
-        minimums?: readonly Size[]): Arrangement {
+    private byColumns(area: Rect, count: number, shape: GridShape, state: GridState): Arrangement {
         const cells: Rect[] = [];
         const boundaries: Boundary[] = [];
+        const columnX = this.edges(area.x, area.width, this.weights(state.columnWeights, shape.columns));
         const index = (row: number, column: number): number => row * shape.columns + column;
-        const minWidth = Array.from({ length: shape.columns }, (_, column) =>
-            Math.max(...Array.from({ length: shape.rows }, (_, row) => minimums?.[index(row, column)]?.width ?? 0)));
-        const columnX = this.edges(area.x, area.width, this.weights(state.columnWeights, shape.columns), minWidth);
 
         for (let column = 0; column < shape.columns; column++) {
-            const minHeight = Array.from({ length: shape.rows }, (_, row) => minimums?.[index(row, column)]?.height ?? 0);
-            const rowY = this.edges(area.y, area.height, this.weights(state.columnRows[column], shape.rows), minHeight);
+            const rowY = this.edges(area.y, area.height, this.weights(state.columnRows[column], shape.rows));
             const left = columnX[column] ?? area.x;
             const right = columnX[column + 1] ?? area.x + area.width;
             for (let row = 0; row < shape.rows; row++) {
@@ -130,7 +121,7 @@ export class Grid implements Layout {
     }
 
     /** Positions of the `weights.length + 1` lines that cut [start, start + length]. */
-    private edges(start: number, length: number, weights: readonly number[], minimums: readonly number[]): number[] {
+    private edges(start: number, length: number, weights: readonly number[]): number[] {
         const total = weights.reduce((sum, weight) => sum + Math.max(0.05, weight), 0);
         const edges = [start];
         let accumulated = 0;
@@ -138,8 +129,6 @@ export class Grid implements Layout {
             accumulated += Math.max(0.05, weight);
             edges.push(start + Math.round((length * accumulated) / total));
         }
-        const sizes = fitSliceSizes(weights.map((_weight, index) => edges[index + 1] - edges[index]), minimums);
-        sizes.forEach((size, index) => { edges[index + 1] = edges[index] + size; });
         return edges;
     }
 }

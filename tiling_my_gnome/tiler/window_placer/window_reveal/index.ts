@@ -44,6 +44,7 @@ interface Pending {
     retryId: number;
     /** Monotonic µs of the last position/size change. */
     lastChange: number;
+    fitBeforeShow?: ((startScale: number) => void) | undefined;
 }
 
 /**
@@ -128,11 +129,12 @@ export class WindowReveal {
     }
 
     /** The layout decided where the hidden window goes; reveal it once it is there. */
-    expect(window: Meta.Window, target: Rect): void {
+    expect(window: Meta.Window, target: Rect, fitBeforeShow?: (startScale: number) => void): void {
         const entry = this.pending.get(window);
         if (!entry)
             return;
         entry.target = target;
+        entry.fitBeforeShow = fitBeforeShow;
         this.check(window);
     }
 
@@ -143,6 +145,7 @@ export class WindowReveal {
             return;
         entry.anywhere = true;
         entry.target = null;
+        entry.fitBeforeShow = undefined;
         this.check(window);
     }
 
@@ -156,28 +159,32 @@ export class WindowReveal {
         if (!actor)
             return;
 
-        if (!this.configuration.current.animationsEnabled) {
+        const animate = this.configuration.current.animationsEnabled;
+        entry.fitBeforeShow?.(animate ? START_SCALE : 1);
+        if (!animate) {
             actor.opacity = 255;
             this.notify(window);
             return;
         }
-        const frame = window.get_frame_rect();
-        const buffer = window.get_buffer_rect();
-        actor.set_pivot_point(
-            buffer.width > 0 ? (frame.x + frame.width / 2 - buffer.x) / buffer.width : 0.5,
-            buffer.height > 0 ? (frame.y + frame.height / 2 - buffer.y) / buffer.height : 0.5);
-        actor.set_scale(START_SCALE, START_SCALE);
         const easing = {
             duration: this.configuration.current.animationDuration,
             mode: Clutter.AnimationMode.EASE_OUT_QUINT,
         };
-        // A resize can take over the scale while the window is still fading in.
-        const scaleEasing = { ...easing, mode: Clutter.AnimationMode.EASE_IN_OUT_CUBIC };
-        actor.ease_property('scale-y', 1, scaleEasing);
-        actor.ease_property('scale-x', 1, {
-            ...scaleEasing,
-            onComplete: () => actor.set_pivot_point(0, 0),
-        });
+        if (!entry.fitBeforeShow) {
+            const frame = window.get_frame_rect();
+            const buffer = window.get_buffer_rect();
+            actor.set_pivot_point(
+                buffer.width > 0 ? (frame.x + frame.width / 2 - buffer.x) / buffer.width : 0.5,
+                buffer.height > 0 ? (frame.y + frame.height / 2 - buffer.y) / buffer.height : 0.5);
+            actor.set_scale(START_SCALE, START_SCALE);
+            // A resize can take over the scale while the window is still fading in.
+            const scaleEasing = { ...easing, mode: Clutter.AnimationMode.EASE_IN_OUT_CUBIC };
+            actor.ease_property('scale-y', 1, scaleEasing);
+            actor.ease_property('scale-x', 1, {
+                ...scaleEasing,
+                onComplete: () => actor.set_pivot_point(0, 0),
+            });
+        }
         actor.ease({
             ...easing,
             opacity: 255,

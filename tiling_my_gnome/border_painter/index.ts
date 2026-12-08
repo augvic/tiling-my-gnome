@@ -10,6 +10,8 @@ export interface CornerRadii {
     readonly bottomLeft: number;
 }
 
+type CornerScale = readonly [x: number, y: number];
+
 /** Everything needed to paint one border ring. */
 export interface BorderShape {
     /** Width of the ring's outer box (window width + 2 × thickness). */
@@ -19,6 +21,8 @@ export interface BorderShape {
     readonly thickness: number;
     /** Rounding of the inner edge, i.e. of the window's own corners. */
     readonly radii: CornerRadii;
+    /** Scale of the window's corners. The ring thickness is in drawing coordinates. */
+    readonly cornerScale?: CornerScale;
     readonly gradient: Gradient;
     /** Extra rotation, in degrees, added to the gradient's own angle (animation). */
     readonly angleOffset: number;
@@ -47,14 +51,8 @@ export class BorderPainter {
         cr.setSource(this.createPattern(shape));
         cr.setFillRule(Cairo.FillRule.EVEN_ODD);
 
-        const grow = (radius: number): number => (radius > 0 ? radius + thickness : 0);
-        this.roundedRectangle(cr, 0, 0, width, height, {
-            topLeft: grow(radii.topLeft),
-            topRight: grow(radii.topRight),
-            bottomRight: grow(radii.bottomRight),
-            bottomLeft: grow(radii.bottomLeft),
-        });
-        this.roundedRectangle(cr, thickness, thickness, width - 2 * thickness, height - 2 * thickness, radii);
+        this.roundedRectangle(cr, 0, 0, width, height, radii, shape.cornerScale, thickness);
+        this.roundedRectangle(cr, thickness, thickness, width - 2 * thickness, height - 2 * thickness, radii, shape.cornerScale);
         cr.fill();
     }
 
@@ -81,28 +79,38 @@ export class BorderPainter {
         return pattern;
     }
 
-    roundedRectangle(cr: Cairo.Context, x: number, y: number, width: number, height: number, radii: CornerRadii): void {
+    roundedRectangle(cr: Cairo.Context, x: number, y: number, width: number, height: number, radii: CornerRadii,
+        [scaleX, scaleY]: CornerScale = [1, 1], outset = 0): void {
         if (width <= 0 || height <= 0)
             return;
-        const limit = (radius: number): number => Math.max(0, Math.min(radius, width / 2, height / 2));
-        const tl = limit(radii.topLeft);
-        const tr = limit(radii.topRight);
-        const br = limit(radii.bottomRight);
-        const bl = limit(radii.bottomLeft);
+        const limit = Math.min((width / 2 - outset) / scaleX, (height / 2 - outset) / scaleY);
+        const corner = (radius: number): CornerScale => {
+            const inner = Math.min(radius, limit);
+            return inner > 0 ? [inner * scaleX + outset, inner * scaleY + outset] : [0, 0];
+        };
+        const arc = (cx: number, cy: number, [rx, ry]: CornerScale, start: number): void => {
+            if (rx <= 0 || ry <= 0)
+                return;
+            cr.save();
+            cr.translate(cx, cy);
+            cr.scale(rx, ry);
+            cr.arc(0, 0, 1, start, start + Math.PI / 2);
+            cr.restore();
+        };
+        const tl = corner(radii.topLeft);
+        const tr = corner(radii.topRight);
+        const br = corner(radii.bottomRight);
+        const bl = corner(radii.bottomLeft);
         cr.newSubPath();
-        cr.moveTo(x + tl, y);
-        cr.lineTo(x + width - tr, y);
-        if (tr > 0)
-            cr.arc(x + width - tr, y + tr, tr, -Math.PI / 2, 0);
-        cr.lineTo(x + width, y + height - br);
-        if (br > 0)
-            cr.arc(x + width - br, y + height - br, br, 0, Math.PI / 2);
-        cr.lineTo(x + bl, y + height);
-        if (bl > 0)
-            cr.arc(x + bl, y + height - bl, bl, Math.PI / 2, Math.PI);
-        cr.lineTo(x, y + tl);
-        if (tl > 0)
-            cr.arc(x + tl, y + tl, tl, Math.PI, (3 * Math.PI) / 2);
+        cr.moveTo(x + tl[0], y);
+        cr.lineTo(x + width - tr[0], y);
+        arc(x + width - tr[0], y + tr[1], tr, -Math.PI / 2);
+        cr.lineTo(x + width, y + height - br[1]);
+        arc(x + width - br[0], y + height - br[1], br, 0);
+        cr.lineTo(x + bl[0], y + height);
+        arc(x + bl[0], y + height - bl[1], bl, Math.PI / 2);
+        cr.lineTo(x, y + tl[1]);
+        arc(x + tl[0], y + tl[1], tl, Math.PI);
         cr.closePath();
     }
 }

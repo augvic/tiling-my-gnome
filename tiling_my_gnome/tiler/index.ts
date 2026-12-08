@@ -7,7 +7,7 @@ import type { Logger } from '../logger/index.js';
 import type { WindowFilter } from '../window_filter/index.js';
 import type { BoundaryResizer } from './boundary_resizer/index.js';
 import type { GapApplier } from './gap_applier/index.js';
-import type { Arrangement, Boundary, LayoutParams, Layouts, Rect, Size } from './layouts/index.js';
+import type { Arrangement, Boundary, LayoutParams, Layouts, Rect } from './layouts/index.js';
 import type { Direction, NeighborCandidate, NeighborFinder } from './neighbor_finder/index.js';
 import type { TileGroup, TileGroupDefaults, TileGroups } from './tile_groups/index.js';
 import type { RevealGate, WindowPlacer } from './window_placer/index.js';
@@ -80,7 +80,6 @@ interface GroupLayout {
     readonly workArea: Rect;
     readonly area: Rect;
     readonly arrangement: Arrangement;
-    readonly minimums: readonly Size[];
     readonly inner: number;
     readonly border: number;
 }
@@ -243,20 +242,20 @@ export class Tiler implements BorderVisibilityPolicy {
     syncWindow(window: Meta.Window): void {
         const current = this.groups.groupOf(window);
         if (!current) {
+            this.placer.releaseTile(window);
             this.trackWindow(window, false);
             return;
         }
         if (!this.filter.isTileable(window) && !this.forcedTiled.has(window)) {
-            this.placer.cancelWorkspaceTransfer(window);
             this.groups.remove(window);
+            this.placed.delete(window);
+            this.placer.releaseTile(window);
             this.scheduleArrange(current);
             return;
         }
         const target = this.targetGroup(window);
         const canAnimateTransfer = this.config.tilingEnabled && target && !this.grabbed.has(window)
             && !window.minimized && !window.is_fullscreen() && !window.is_maximized();
-        if (!canAnimateTransfer)
-            this.placer.cancelWorkspaceTransfer(window);
         if (target && target !== current) {
             if (canAnimateTransfer && target.workspace !== current.workspace && this.placer.rememberWorkspaceOrigin(window))
                 this.newcomers.delete(window);
@@ -265,6 +264,10 @@ export class Tiler implements BorderVisibilityPolicy {
         }
         if (!target)
             this.groups.remove(window);
+        if (!target || !this.config.tilingEnabled || window.minimized || window.is_fullscreen() || window.is_maximized()) {
+            this.placed.delete(window);
+            this.placer.releaseTile(window);
+        }
         this.scheduleArrange(current);
     }
 
@@ -277,6 +280,7 @@ export class Tiler implements BorderVisibilityPolicy {
         if (!this.groups.has(window))
             return;
         this.grabbed.add(window);
+        this.placer.releaseTile(window, false);
         if (this.edgesOf(operation) !== 0)
             this.resizing = { window, operation };
     }
@@ -389,8 +393,11 @@ export class Tiler implements BorderVisibilityPolicy {
         case 'floating-apps':
         case 'float-dialogs':
         case 'tiling-enabled':
-            for (const window of this.allWindows())
+            for (const window of this.allWindows()) {
                 this.syncWindow(window);
+                if (!config.tilingEnabled)
+                    this.placer.revealInPlace(window);
+            }
             break;
         }
         this.arrangeAll();
@@ -521,7 +528,7 @@ export class Tiler implements BorderVisibilityPolicy {
                 window.make_above();
                 this.raisedByUs.add(window);
             }
-            this.placer.place(window, this.centeredRect(window), true);
+            this.placer.float(window, this.centeredRect(window));
             this.scheduleArrange(group);
         } else {
             this.returnToLayout(window);
@@ -684,7 +691,7 @@ export class Tiler implements BorderVisibilityPolicy {
             .filter(window => window !== except);
         const topFirst = global.display.sort_windows_by_stacking(tiled).reverse();
         return topFirst.find(window => {
-            const frame = window.get_frame_rect();
+            const frame = this.frameOf(window);
             return x >= frame.x && x < frame.x + frame.width && y >= frame.y && y < frame.y + frame.height;
         }) ?? null;
     }
@@ -696,7 +703,7 @@ export class Tiler implements BorderVisibilityPolicy {
     }
 
     private frameOf(window: Meta.Window): Rect {
-        const frame = window.get_frame_rect();
+        const frame = this.placer.fittedTile(window) ?? window.get_frame_rect();
         return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
     }
 
@@ -776,12 +783,8 @@ export class Tiler implements BorderVisibilityPolicy {
         const workArea = group.workspace.get_work_area_for_monitor(group.monitor);
         const area = this.gaps.layoutArea(
             { x: workArea.x, y: workArea.y, width: workArea.width, height: workArea.height }, outer, inner);
-        const minimums = windows.map(window => this.placer.minimumSize(window));
-        const cellMinimums = minimums.map(size => this.gaps.cellRect({ x: 0, y: 0, ...size }, inner, border));
-        const arrangement = this.layouts.arrange(group.layout, area, windows.length, {
-            ...this.paramsFor(group, config), minimums: cellMinimums,
-        });
-        return { windows, workArea, area, arrangement, minimums, inner, border };
+        const arrangement = this.layouts.arrange(group.layout, area, windows.length, this.paramsFor(group, config));
+        return { windows, workArea, area, arrangement, inner, border };
     }
 
     private arrange(group: TileGroup): void {
@@ -808,7 +811,8 @@ export class Tiler implements BorderVisibilityPolicy {
             if (!cell || this.grabbed.has(window))
                 return;
             const tile = this.gaps.windowRect(cell, layout.inner, layout.border);
-            const rect = this.placer.fitMinimumSize(tile, layout.minimums[index], layout.workArea);
+            const placement = this.placer.tilePlacement(window, tile, layout.workArea);
+            const rect = placement.frame;
             const previous = this.placed.get(window)?.rect;
             const frame = window.get_frame_rect();
             const moving = !previous || previous.x !== rect.x || previous.y !== rect.y
@@ -820,7 +824,7 @@ export class Tiler implements BorderVisibilityPolicy {
                 // in case the app resized itself meanwhile.
                 this.later(OWN_MOVE_MS + 20, () => this.onWindowGeometryChanged(window));
             }
-            this.placer.place(window, rect, glide || !liveResize);
+            this.placer.placeTile(window, placement, glide || !liveResize);
         });
 
         if (group.layout === 'monocle') {

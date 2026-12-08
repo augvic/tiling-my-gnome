@@ -37,6 +37,7 @@ interface WorkspaceCloneFactory {
 export class WindowAnimator {
     private readonly placements = new Map<Meta.Window, Placement>();
     private readonly workspaceTransfers = new Map<Meta.Window, { readonly origin: Rect; placedIn: Meta.Workspace | null }>();
+    private readonly fitted = new Map<Meta.Window, Rect>();
     private readonly watched = new Set<Meta.Window>();
     /** Windows whose transform we are currently animating (and may therefore reset). */
     private readonly owned = new Set<Meta.Window>();
@@ -60,8 +61,8 @@ export class WindowAnimator {
             function (this: WorkspaceCloneFactory, actor: Meta.WindowActor): Clutter.Clone {
                 const clone = original.call(this, actor);
                 const window = actor.get_meta_window();
-                if (this instanceof WorkspaceGroup && animator.enabled
-                    && animator.configuration.current.tilingEnabled && window && isTiled(window))
+                if (this instanceof WorkspaceGroup && animator.configuration.current.tilingEnabled
+                    && window && isTiled(window) && (animator.enabled || animator.fitted.has(window)))
                     animator.syncWorkspaceClone(actor, clone);
                 return clone;
             });
@@ -80,7 +81,7 @@ export class WindowAnimator {
 
     cancelWorkspaceTransfer(window: Meta.Window): void {
         if (this.workspaceTransfers.delete(window))
-            this.reset(window);
+            this.settleFit(window, this.fitted.get(window));
     }
 
     /** Set the first visible geometry even if Mutter has yet to map the actor. */
@@ -95,26 +96,30 @@ export class WindowAnimator {
     }
 
     /** Hold the last visual geometry while Mutter and the client agree on the new frame. */
-    prepare(window: Meta.Window, requested: Rect, moving: boolean): void {
+    prepare(window: Meta.Window, requested: Rect, moving: boolean, fit?: Rect): void {
         const transfer = this.workspaceTransfers.get(window);
         const workspace = transfer && window.get_workspace();
         if (transfer && workspace && !workspace.active) {
             transfer.placedIn = workspace;
+            this.storeFit(window, fit);
             return;
         }
-        if (!moving && !transfer)
+        const oldFit = this.fitted.get(window);
+        const fitChanged = oldFit && fit ? !this.sameRect(oldFit, fit) : oldFit !== fit;
+        if (!moving && !transfer && !fitChanged)
             return;
         const actor = this.actorOf(window);
         if (!actor)
             return;
         const previous = this.placements.get(window);
-        if (!transfer && previous && this.sameRect(previous.requested, requested))
+        if (!transfer && !fitChanged && previous && this.sameRect(previous.requested, requested))
             return;
 
         this.watch(window, actor);
         const visual = transfer?.origin ?? previous?.visual ?? this.visualRect(window, actor);
         this.workspaceTransfers.delete(window);
         this.stopPlacement(window);
+        this.storeFit(window, fit);
         for (const property of TRANSFORM_PROPERTIES)
             actor.remove_transition(property);
 
@@ -124,9 +129,55 @@ export class WindowAnimator {
         this.onGeometryChanged(window, actor);
     }
 
+    fittedTile(window: Meta.Window): Rect | undefined {
+        return this.fitted.get(window);
+    }
+
+    /** Opens a fitted window from the center of its visual tile. */
+    revealFit(window: Meta.Window, fit: Rect, startScale: number): void {
+        const actor = this.actorOf(window);
+        if (!actor)
+            return;
+        this.settleFit(window, fit);
+        if (startScale === 1)
+            return;
+
+        const requested = this.allocatedFrame(window, actor);
+        const width = fit.width * startScale;
+        const height = fit.height * startScale;
+        const visual = { x: fit.x + (fit.width - width) / 2, y: fit.y + (fit.height - height) / 2, width, height };
+        const placement: Placement = { requested, visual, destination: null, timeline: null, waitId: 0 };
+        this.placements.set(window, placement);
+        this.applyVisualRect(window, actor, visual);
+        this.animate(window, actor, placement, requested);
+    }
+
+    settleFit(window: Meta.Window, fit?: Rect): void {
+        if (!fit) {
+            this.reset(window);
+            return;
+        }
+        const actor = this.actorOf(window);
+        if (!actor)
+            return;
+        this.stopPlacement(window);
+        this.watch(window, actor);
+        this.fitted.set(window, fit);
+        this.applyVisualRect(window, actor, fit);
+    }
+
+    private storeFit(window: Meta.Window, fit?: Rect): void {
+        if (fit)
+            this.fitted.set(window, fit);
+        else
+            this.fitted.delete(window);
+    }
+
     /** Snaps a window to its real geometry, dropping a transform owned by the tiler. */
     reset(window: Meta.Window): void {
         this.stopPlacement(window);
+        this.workspaceTransfers.delete(window);
+        this.fitted.delete(window);
         const actor = this.actorOf(window);
         if (!actor || !this.owned.delete(window))
             return;
@@ -138,6 +189,7 @@ export class WindowAnimator {
     forget(window: Meta.Window): void {
         this.stopPlacement(window);
         this.workspaceTransfers.delete(window);
+        this.fitted.delete(window);
         this.owned.delete(window);
         if (this.watched.delete(window)) {
             window.disconnectObject(this);
@@ -194,8 +246,12 @@ export class WindowAnimator {
 
     private onGeometryChanged(window: Meta.Window, actor: Meta.WindowActor): void {
         const placement = this.placements.get(window);
-        if (!placement)
+        if (!placement) {
+            const fit = this.fitted.get(window);
+            if (fit && !this.workspaceTransfers.has(window))
+                this.applyVisualRect(window, actor, fit);
             return;
+        }
 
         // Mutter can deliver position and size on different frames. The transform always
         // displays the current animation pose, even when the underlying allocation changes.
@@ -231,6 +287,7 @@ export class WindowAnimator {
         previous?.stop();
         const origin = placement.visual;
         placement.destination = destination;
+        const visualDestination = this.fitted.get(window) ?? destination;
 
         // Use Shell's easing duration to honor its animation and accessibility settings.
         actor.save_easing_state();
@@ -238,11 +295,11 @@ export class WindowAnimator {
         const duration = actor.get_easing_duration();
         actor.restore_easing_state();
         if (!duration) {
-            this.reset(window);
+            this.settleFit(window, this.fitted.get(window));
             return;
         }
-        if (origin.x === destination.x && origin.y === destination.y
-            && origin.width === destination.width && origin.height === destination.height) {
+        if (origin.x === visualDestination.x && origin.y === visualDestination.y
+            && origin.width === visualDestination.width && origin.height === visualDestination.height) {
             this.finishPlacement(window, actor, placement, destination, acceptConstrained);
             return;
         }
@@ -252,7 +309,7 @@ export class WindowAnimator {
         placement.timeline = timeline;
         timeline.connect('new-frame', () => {
             const progress = 1 - (1 - timeline.get_progress()) ** RESIZE_EASE_OUT_EXPONENT;
-            placement.visual = interpolateRect(origin, destination, progress);
+            placement.visual = interpolateRect(origin, visualDestination, progress);
             this.applyVisualRect(window, actor, placement.visual);
         });
         timeline.connect('completed', () => {
@@ -268,7 +325,7 @@ export class WindowAnimator {
         acceptConstrained: boolean): void {
         const frame = this.allocatedFrame(window, actor);
         if (this.sameRect(frame, destination) && (acceptConstrained || this.sameRect(frame, placement.requested))) {
-            this.reset(window);
+            this.settleFit(window, this.fitted.get(window));
             return;
         }
         // Keep displaying the last pose while a later client frame is still pending.
