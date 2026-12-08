@@ -1,7 +1,7 @@
 import type Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 
-import type { Rect } from '../layouts/index.js';
+import type { Rect, Size } from '../layouts/index.js';
 import type { WindowAnimator } from './window_animator/index.js';
 import type { RevealGate, RevealListener, WindowReveal } from './window_reveal/index.js';
 
@@ -61,16 +61,20 @@ export class WindowPlacer {
             this.animator.restoreWorkspaceOrigins(workspace);
     }
 
-    /** Finds a reachable tile for a client that reports a minimum size. */
-    fitMinimumSize(window: Meta.Window, rect: Rect, workArea: Rect): Rect {
+    minimumSize(window: Meta.Window): Size {
         const [hasMinimum, minimumWidth, minimumHeight] = window.get_min_size();
         if (!hasMinimum)
-            return rect;
+            return { width: 1, height: 1 };
 
         // Mutter reports size hints in client coordinates. Tiles describe the visible frame.
-        const minimumFrame = window.client_rect_to_frame_rect(new Mtk.Rectangle({ width: minimumWidth, height: minimumHeight }));
-        const width = Math.max(rect.width, minimumFrame.width);
-        const height = Math.max(rect.height, minimumFrame.height);
+        const frame = window.client_rect_to_frame_rect(new Mtk.Rectangle({ width: minimumWidth, height: minimumHeight }));
+        return { width: Math.max(1, frame.width), height: Math.max(1, frame.height) };
+    }
+
+    /** Finds a reachable tile when the requested layout could not fit the client minimum. */
+    fitMinimumSize(rect: Rect, minimum: Size, workArea: Rect): Rect {
+        const width = Math.max(rect.width, minimum.width);
+        const height = Math.max(rect.height, minimum.height);
         if (width === rect.width && height === rect.height)
             return rect;
 

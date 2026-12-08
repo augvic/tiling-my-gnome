@@ -1,5 +1,6 @@
-import type { Arrangement, Boundary, Layout, LayoutParams, Rect } from '../index.js';
+import type { Arrangement, Boundary, Layout, LayoutParams, Rect, Size } from '../index.js';
 import type { WeightedSplit } from '../weighted_split/index.js';
+import { fitSliceSizes } from '../weighted_split/index.js';
 
 /**
  * Master — the first `masterCount` windows share the master area; the rest
@@ -19,17 +20,20 @@ export class Master implements Layout {
         const ratio = params.masterRatio;
 
         if (stack.length === 0)
-            return this.place(count, [this.weightedSplit.split(area, masters, params.weights, !vertical)], [masters], []);
+            return this.place(count, [this.weightedSplit.split(area, masters, params.weights, !vertical, params.minimums)], [masters], []);
 
         if (orientation === 'center' && stack.length >= 2) {
-            const masterWidth = Math.round(area.width * ratio);
-            const sideWidth = Math.floor((area.width - masterWidth) / 2);
-            const left: Rect = { ...area, width: sideWidth };
-            const center: Rect = { ...area, x: area.x + sideWidth, width: masterWidth };
-            const right: Rect = { ...area, x: area.x + sideWidth + masterWidth, width: area.width - sideWidth - masterWidth };
             // Alternate right/left so the order still reads "next window, next slot".
             const rightIndices = stack.filter((_index, slot) => slot % 2 === 0);
             const leftIndices = stack.filter((_index, slot) => slot % 2 === 1);
+            const preferred = Math.round(area.width * ratio);
+            const sideWidth = Math.floor((area.width - preferred) / 2);
+            const [leftWidth, masterWidth, rightWidth] = fitSliceSizes(
+                [sideWidth, preferred, area.width - sideWidth - preferred],
+                [leftIndices, masters, rightIndices].map(indices => this.minimumSpan(indices, 'width', params.minimums)));
+            const left: Rect = { ...area, width: leftWidth };
+            const center: Rect = { ...area, x: area.x + leftWidth, width: masterWidth };
+            const right: Rect = { ...area, x: area.x + leftWidth + masterWidth, width: rightWidth };
             const edges: Boundary[] = [
                 {
                     axis: 'x', position: center.x, start: area.x, length: area.width,
@@ -41,9 +45,9 @@ export class Master implements Layout {
                 },
             ];
             return this.place(count, [
-                this.weightedSplit.split(center, masters, params.weights, false),
-                this.weightedSplit.split(right, rightIndices, params.weights, false),
-                this.weightedSplit.split(left, leftIndices, params.weights, false),
+                this.weightedSplit.split(center, masters, params.weights, false, params.minimums),
+                this.weightedSplit.split(right, rightIndices, params.weights, false, params.minimums),
+                this.weightedSplit.split(left, leftIndices, params.weights, false, params.minimums),
             ], [masters, rightIndices, leftIndices], edges);
         }
 
@@ -51,7 +55,10 @@ export class Master implements Layout {
         const horizontal = side === 'left' || side === 'right';
         const length = horizontal ? area.width : area.height;
         const start = horizontal ? area.x : area.y;
-        const masterLength = Math.round(length * ratio);
+        const preferred = Math.round(length * ratio);
+        const dimension = horizontal ? 'width' : 'height';
+        const [masterLength] = fitSliceSizes([preferred, length - preferred],
+            [masters, stack].map(indices => this.minimumSpan(indices, dimension, params.minimums)));
         const masterFirst = side === 'left' || side === 'top';
         const line = masterFirst ? start + masterLength : start + length - masterLength;
 
@@ -74,9 +81,13 @@ export class Master implements Layout {
             target: { kind: 'master', mapping: masterFirst ? 'direct' : 'inverse' },
         };
         return this.place(count, [
-            this.weightedSplit.split(masterArea, masters, params.weights, vertical),
-            this.weightedSplit.split(stackArea, stack, params.weights, vertical),
+            this.weightedSplit.split(masterArea, masters, params.weights, vertical, params.minimums),
+            this.weightedSplit.split(stackArea, stack, params.weights, vertical, params.minimums),
         ], [masters, stack], [edge]);
+    }
+
+    private minimumSpan(indices: readonly number[], dimension: keyof Size, minimums?: readonly Size[]): number {
+        return indices.reduce((span, index) => Math.max(span, minimums?.[index]?.[dimension] ?? 0), 0);
     }
 
     /** Puts every part's cells back in window order and gathers all boundaries. */

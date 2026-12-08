@@ -7,12 +7,15 @@ import { Master } from './master/index.js';
 import { Monocle } from './monocle/index.js';
 import { WeightedSplit } from './weighted_split/index.js';
 
-/** An axis-aligned rectangle in stage (logical pixel) coordinates. */
-export interface Rect {
-    readonly x: number;
-    readonly y: number;
+export interface Size {
     readonly width: number;
     readonly height: number;
+}
+
+/** An axis-aligned rectangle in stage (logical pixel) coordinates. */
+export interface Rect extends Size {
+    readonly x: number;
+    readonly y: number;
 }
 
 /** Tunables a layout may use; each layout ignores what it does not need. */
@@ -28,6 +31,8 @@ export interface LayoutParams {
     readonly masterCount: number;
     readonly masterOrientation: MasterOrientation;
     readonly splitWidthMultiplier: number;
+    /** Minimum cell dimensions, including its share of the gap and border. */
+    readonly minimums?: readonly Size[];
     /** Grid: the resized proportions, or null while it is still even. */
     readonly grid: GridState | null;
 }
@@ -126,13 +131,24 @@ export class Layouts {
     arrange(name: LayoutName, area: Rect, count: number, params: LayoutParams): Arrangement {
         if (count <= 0)
             return { cells: [], boundaries: [] };
-        return this.byName[name].arrange(area, count, params);
+        const arrangement = this.byName[name].arrange(area, count, params);
+        if (name === 'dwindle' && params.minimums && !fitsMinimums(arrangement, params.minimums)) {
+            const grid = this.byName.grid.arrange(area, count, params);
+            if (fitsMinimums(grid, params.minimums))
+                return grid;
+        }
+        return arrangement;
     }
 
     next(name: LayoutName, order: readonly LayoutName[]): LayoutName {
         const index = order.indexOf(name);
         return order[(index + 1) % order.length] ?? name;
     }
+}
+
+function fitsMinimums(arrangement: Arrangement, minimums: readonly Size[]): boolean {
+    return arrangement.cells.every((cell, index) =>
+        cell.width >= (minimums[index]?.width ?? 0) && cell.height >= (minimums[index]?.height ?? 0));
 }
 
 export { Columns, Dwindle, Grid, Master, Monocle, WeightedSplit };

@@ -7,7 +7,7 @@ import type { Logger } from '../logger/index.js';
 import type { WindowFilter } from '../window_filter/index.js';
 import type { BoundaryResizer } from './boundary_resizer/index.js';
 import type { GapApplier } from './gap_applier/index.js';
-import type { Arrangement, Boundary, LayoutParams, Layouts, Rect } from './layouts/index.js';
+import type { Arrangement, Boundary, LayoutParams, Layouts, Rect, Size } from './layouts/index.js';
 import type { Direction, NeighborCandidate, NeighborFinder } from './neighbor_finder/index.js';
 import type { TileGroup, TileGroupDefaults, TileGroups } from './tile_groups/index.js';
 import type { RevealGate, WindowPlacer } from './window_placer/index.js';
@@ -80,6 +80,7 @@ interface GroupLayout {
     readonly workArea: Rect;
     readonly area: Rect;
     readonly arrangement: Arrangement;
+    readonly minimums: readonly Size[];
     readonly inner: number;
     readonly border: number;
 }
@@ -775,8 +776,12 @@ export class Tiler implements BorderVisibilityPolicy {
         const workArea = group.workspace.get_work_area_for_monitor(group.monitor);
         const area = this.gaps.layoutArea(
             { x: workArea.x, y: workArea.y, width: workArea.width, height: workArea.height }, outer, inner);
-        const arrangement = this.layouts.arrange(group.layout, area, windows.length, this.paramsFor(group, config));
-        return { windows, workArea, area, arrangement, inner, border };
+        const minimums = windows.map(window => this.placer.minimumSize(window));
+        const cellMinimums = minimums.map(size => this.gaps.cellRect({ x: 0, y: 0, ...size }, inner, border));
+        const arrangement = this.layouts.arrange(group.layout, area, windows.length, {
+            ...this.paramsFor(group, config), minimums: cellMinimums,
+        });
+        return { windows, workArea, area, arrangement, minimums, inner, border };
     }
 
     private arrange(group: TileGroup): void {
@@ -803,7 +808,7 @@ export class Tiler implements BorderVisibilityPolicy {
             if (!cell || this.grabbed.has(window))
                 return;
             const tile = this.gaps.windowRect(cell, layout.inner, layout.border);
-            const rect = this.placer.fitMinimumSize(window, tile, layout.workArea);
+            const rect = this.placer.fitMinimumSize(tile, layout.minimums[index], layout.workArea);
             const previous = this.placed.get(window)?.rect;
             const frame = window.get_frame_rect();
             const moving = !previous || previous.x !== rect.x || previous.y !== rect.y
