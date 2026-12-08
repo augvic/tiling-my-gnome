@@ -77,6 +77,7 @@ interface EdgeMove {
 /** Geometry of one group as the layout currently sees it. */
 interface GroupLayout {
     readonly windows: Meta.Window[];
+    readonly workArea: Rect;
     readonly area: Rect;
     readonly arrangement: Arrangement;
     readonly inner: number;
@@ -775,7 +776,7 @@ export class Tiler implements BorderVisibilityPolicy {
         const area = this.gaps.layoutArea(
             { x: workArea.x, y: workArea.y, width: workArea.width, height: workArea.height }, outer, inner);
         const arrangement = this.layouts.arrange(group.layout, area, windows.length, this.paramsFor(group, config));
-        return { windows, area, arrangement, inner, border };
+        return { windows, workArea, area, arrangement, inner, border };
     }
 
     private arrange(group: TileGroup): void {
@@ -801,7 +802,8 @@ export class Tiler implements BorderVisibilityPolicy {
             const cell = layout.arrangement.cells[index];
             if (!cell || this.grabbed.has(window))
                 return;
-            const rect = this.gaps.windowRect(cell, layout.inner, layout.border);
+            const tile = this.gaps.windowRect(cell, layout.inner, layout.border);
+            const rect = this.placer.fitMinimumSize(window, tile, layout.workArea);
             const previous = this.placed.get(window)?.rect;
             const frame = window.get_frame_rect();
             const moving = !previous || previous.x !== rect.x || previous.y !== rect.y

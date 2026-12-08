@@ -42,6 +42,7 @@ export class WindowDecoration {
         private readonly painter: BorderPainter,
     ) {
         this.container = new St.Widget({ reactive: false, visible: false });
+        this.container.set_pivot_point(0.5, 0.5);
         this.strips = Array.from({ length: 4 }, () => {
             const strip: Strip = { area: new St.DrawingArea({ reactive: false }), x: 0, y: 0 };
             strip.area.connect('repaint', () => this.paint(strip));
@@ -49,6 +50,8 @@ export class WindowDecoration {
             return strip;
         });
         this.actor.add_child(this.container);
+        const syncScale = (): void => this.syncScale();
+        this.actor.connectObject('notify::scale-x', syncScale, 'notify::scale-y', syncScale, this);
     }
 
     update(state: DecorationState): void {
@@ -91,6 +94,7 @@ export class WindowDecoration {
     }
 
     destroy(): void {
+        this.actor.disconnectObject(this);
         if (this.opacityTouched)
             this.actor.opacity = 255;
         this.container.destroy();
@@ -111,6 +115,7 @@ export class WindowDecoration {
         const changed = width !== this.width || height !== this.height;
         this.width = width;
         this.height = height;
+        this.syncScale();
 
         // Corners belong to the top/bottom strips, so they are radius-tall.
         const radii = this.state.radii;
@@ -139,6 +144,18 @@ export class WindowDecoration {
     private repaint(): void {
         for (const strip of this.strips)
             strip.area.queue_repaint();
+    }
+
+    private syncScale(): void {
+        if (!this.state?.visible || this.width <= 0 || this.height <= 0)
+            return;
+        // Keep the outer ring the same distance from the animated frame at every scale.
+        const padding = 2 * this.state.thickness;
+        const scaleX = this.actor.scale_x;
+        const scaleY = this.actor.scale_y;
+        this.container.set_scale(
+            scaleX > 0 ? 1 + padding * (1 / scaleX - 1) / this.width : 1,
+            scaleY > 0 ? 1 + padding * (1 / scaleY - 1) / this.height : 1);
     }
 
     private paint(strip: Strip): void {

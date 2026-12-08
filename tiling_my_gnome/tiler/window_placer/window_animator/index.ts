@@ -120,11 +120,7 @@ export class WindowAnimator {
 
         const placement: Placement = { requested, visual, destination: null, timeline: null, waitId: 0 };
         this.placements.set(window, placement);
-        placement.waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, GEOMETRY_WAIT_MS, () => {
-            placement.waitId = 0;
-            this.onGeometryChanged(window, actor, true);
-            return GLib.SOURCE_REMOVE;
-        });
+        this.waitForGeometry(window, actor, placement, GEOMETRY_WAIT_MS);
         this.onGeometryChanged(window, actor);
     }
 
@@ -196,7 +192,7 @@ export class WindowAnimator {
         actor.connectObject('notify::allocation', geometryChanged, this);
     }
 
-    private onGeometryChanged(window: Meta.Window, actor: Meta.WindowActor, waited = false): void {
+    private onGeometryChanged(window: Meta.Window, actor: Meta.WindowActor): void {
         const placement = this.placements.get(window);
         if (!placement)
             return;
@@ -205,21 +201,34 @@ export class WindowAnimator {
         // displays the current animation pose, even when the underlying allocation changes.
         this.applyVisualRect(window, actor, placement.visual);
         const frame = this.allocatedFrame(window, actor);
-        if (placement.destination) {
-            if (this.sameRect(frame, placement.destination) || !this.sameRect(frame, placement.requested))
-                return;
-        } else if (!waited && !this.sameRect(frame, placement.requested)) {
+        if (!this.sameRect(frame, placement.requested) || (placement.destination && this.sameRect(frame, placement.destination)))
             return;
-        }
         this.animate(window, actor, placement, frame);
     }
 
-    private animate(window: Meta.Window, actor: Meta.WindowActor, placement: Placement, destination: Rect): void {
+    private waitForGeometry(window: Meta.Window, actor: Meta.WindowActor, placement: Placement, delay: number,
+        acceptConstrained = false): void {
+        placement.waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+            placement.waitId = 0;
+            const frame = this.allocatedFrame(window, actor);
+            // Only advance to a temporary frame when all four edges are on the requested path.
+            if (acceptConstrained || edgesBetween(placement.visual, frame, placement.requested))
+                this.animate(window, actor, placement, frame, acceptConstrained);
+            else
+                this.waitForGeometry(window, actor, placement, LATE_GEOMETRY_MS, true);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    private animate(window: Meta.Window, actor: Meta.WindowActor, placement: Placement, destination: Rect,
+        acceptConstrained = false): void {
         if (placement.waitId) {
             GLib.source_remove(placement.waitId);
             placement.waitId = 0;
         }
-        placement.timeline?.stop();
+        const previous = placement.timeline;
+        placement.timeline = null;
+        previous?.stop();
         const origin = placement.visual;
         placement.destination = destination;
 
@@ -232,8 +241,9 @@ export class WindowAnimator {
             this.reset(window);
             return;
         }
-        if (this.sameRect(origin, destination)) {
-            this.finishPlacement(window, placement, destination);
+        if (origin.x === destination.x && origin.y === destination.y
+            && origin.width === destination.width && origin.height === destination.height) {
+            this.finishPlacement(window, actor, placement, destination, acceptConstrained);
             return;
         }
 
@@ -249,26 +259,20 @@ export class WindowAnimator {
             if (this.placements.get(window) !== placement || placement.timeline !== timeline)
                 return;
             placement.timeline = null;
-            const frame = this.allocatedFrame(window, actor);
-            if (this.sameRect(frame, destination))
-                this.finishPlacement(window, placement, destination);
-            else
-                this.animate(window, actor, placement, frame);
+            this.finishPlacement(window, actor, placement, destination, acceptConstrained);
         });
         timeline.start();
     }
 
-    private finishPlacement(window: Meta.Window, placement: Placement, destination: Rect): void {
-        if (this.sameRect(destination, placement.requested)) {
+    private finishPlacement(window: Meta.Window, actor: Meta.WindowActor, placement: Placement, destination: Rect,
+        acceptConstrained: boolean): void {
+        const frame = this.allocatedFrame(window, actor);
+        if (this.sameRect(frame, destination) && (acceptConstrained || this.sameRect(frame, placement.requested))) {
             this.reset(window);
             return;
         }
-        // A slow client can still deliver the requested size after the interim animation.
-        placement.waitId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, LATE_GEOMETRY_MS, () => {
-            placement.waitId = 0;
-            this.reset(window);
-            return GLib.SOURCE_REMOVE;
-        });
+        // Keep displaying the last pose while a later client frame is still pending.
+        this.waitForGeometry(window, actor, placement, LATE_GEOMETRY_MS, true);
     }
 
     private applyVisualRect(window: Meta.Window, actor: Meta.WindowActor, visual: Rect): void {
@@ -317,6 +321,15 @@ export class WindowAnimator {
     private actorOf(window: Meta.Window): Meta.WindowActor | null {
         return window.get_compositor_private() as Meta.WindowActor | null;
     }
+}
+
+function edgesBetween(origin: Rect, frame: Rect, target: Rect): boolean {
+    const between = (start: number, current: number, end: number): boolean =>
+        current >= Math.min(start, end) && current <= Math.max(start, end);
+    return between(origin.x, frame.x, target.x)
+        && between(origin.y, frame.y, target.y)
+        && between(origin.x + origin.width, frame.x + frame.width, target.x + target.width)
+        && between(origin.y + origin.height, frame.y + frame.height, target.y + target.height);
 }
 
 /** Advance every edge together, so an edge shared by both tiles stays in place. */

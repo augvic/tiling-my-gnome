@@ -1,4 +1,5 @@
 import type Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 
 import type { Rect } from '../layouts/index.js';
 import type { WindowAnimator } from './window_animator/index.js';
@@ -60,6 +61,29 @@ export class WindowPlacer {
             this.animator.restoreWorkspaceOrigins(workspace);
     }
 
+    /** Finds a reachable tile for a client that reports a minimum size. */
+    fitMinimumSize(window: Meta.Window, rect: Rect, workArea: Rect): Rect {
+        const [hasMinimum, minimumWidth, minimumHeight] = window.get_min_size();
+        if (!hasMinimum)
+            return rect;
+
+        // Mutter reports size hints in client coordinates. Tiles describe the visible frame.
+        const minimumFrame = window.client_rect_to_frame_rect(new Mtk.Rectangle({ width: minimumWidth, height: minimumHeight }));
+        const width = Math.max(rect.width, minimumFrame.width);
+        const height = Math.max(rect.height, minimumFrame.height);
+        if (width === rect.width && height === rect.height)
+            return rect;
+
+        // Keep the tile's origin when possible and make room at the work area's far edge.
+        const x = width > rect.width
+            ? Math.min(rect.x, workArea.x + Math.max(0, workArea.width - width))
+            : rect.x;
+        const y = height > rect.height
+            ? Math.min(rect.y, workArea.y + Math.max(0, workArea.height - height))
+            : rect.y;
+        return { x, y, width, height };
+    }
+
     /** Moves `window` to `rect`; glides there when `animate` and animations are on. */
     place(window: Meta.Window, rect: Rect, animate: boolean): void {
         if (this.reveal.isHidden(window))
@@ -75,7 +99,8 @@ export class WindowPlacer {
         }
         if (!moving)
             return;
-        window.move_frame(false, rect.x, rect.y);
+        if (frame.x !== rect.x || frame.y !== rect.y)
+            window.move_frame(false, rect.x, rect.y);
         window.move_resize_frame(false, rect.x, rect.y, rect.width, rect.height);
     }
 
