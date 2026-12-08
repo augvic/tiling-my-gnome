@@ -21,7 +21,7 @@ export class DecorationPage {
             r.switchRow('border-enabled', _('Show borders')),
             r.spinRow('border-size', _('Thickness'), _('In pixels'), { min: 1, max: 30, step: 1, digits: 0 }),
             r.switchRow('border-radius-auto', _('Detect corners automatically'),
-                _('The border follows each window’s shape, with square or rounded corners')),
+                _('Each app keeps its own corners and the border follows them. Turn off to give every window the same rounding')),
             this.manualRadiusRow(),
             r.switchRow('border-on-floating', _('Borders on floating windows')),
         ]));
@@ -42,9 +42,9 @@ export class DecorationPage {
         return page;
     }
 
-    /** Only meaningful when automatic detection is off, so only shown then. */
+    /** Forces every window's corners to one radius: only when automatic detection is off. */
     private manualRadiusRow(): Gtk.ListBoxRow {
-        const row = this.rows.spinRow('border-radius', _('Rounding'), _('Radius of the border corners, in pixels'),
+        const row = this.rows.spinRow('border-radius', _('Window rounding'), _('Every window is reshaped to this radius, in pixels (0 = square). The border follows it'),
             { min: 0, max: 60, step: 1, digits: 0 });
         return this.rows.shownWhen('border-radius-auto', false, row);
     }

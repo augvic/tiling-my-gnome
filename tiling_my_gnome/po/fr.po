@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Tiling My GNOME\n"
 "Report-Msgid-Bugs-To: https://github.com/augvic/tiling-my-gnome/issues\n"
-"POT-Creation-Date: 2026-12-03 12:12-0300\n"
+"POT-Creation-Date: 2026-12-08 19:35-0300\n"
 "PO-Revision-Date: 2026-12-03 00:00+0000\n"
 "Last-Translator: Tiling My GNOME contributors\n"
 "Language-Team: French\n"
@@ -100,113 +100,113 @@ msgstr "« %s » n’est pas une couleur hexadécimale valide."
 msgid "“%s” is not a valid color."
 msgstr "« %s » n’est pas une couleur valide."
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:18
-#: tiling_my_gnome/preferences/decoration_page/index.ts:21
+#: tiling_my_gnome/preferences/decoration_page/index.ts:17
+#: tiling_my_gnome/preferences/decoration_page/index.ts:20
 msgid "Borders"
 msgstr "Bordures"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:22
+#: tiling_my_gnome/preferences/decoration_page/index.ts:21
 msgid "Show borders"
 msgstr "Afficher les bordures"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:23
+#: tiling_my_gnome/preferences/decoration_page/index.ts:22
 msgid "Thickness"
 msgstr "Épaisseur"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:23
+#: tiling_my_gnome/preferences/decoration_page/index.ts:22
 msgid "In pixels"
 msgstr "En pixels"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:24
+#: tiling_my_gnome/preferences/decoration_page/index.ts:23
 msgid "Detect corners automatically"
 msgstr "Détecter les coins automatiquement"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:25
-msgid "The border follows each window’s shape, with square or rounded corners"
-msgstr "La bordure suit la forme de chaque fenêtre, avec des coins droits ou arrondis"
+#: tiling_my_gnome/preferences/decoration_page/index.ts:24
+msgid "Each app keeps its own corners and the border follows them. Turn off to give every window the same rounding"
+msgstr "Chaque application garde ses propres coins et la bordure les suit. Désactivez pour donner le même arrondi à toutes les fenêtres"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:27
+#: tiling_my_gnome/preferences/decoration_page/index.ts:26
 msgid "Borders on floating windows"
 msgstr "Bordures sur les fenêtres flottantes"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:30
+#: tiling_my_gnome/preferences/decoration_page/index.ts:29
 msgid "Active border"
 msgstr "Bordure active"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:31
+#: tiling_my_gnome/preferences/decoration_page/index.ts:30
 msgid "Focused window. Use several colors for a gradient."
 msgstr "Fenêtre au premier plan. Utilisez plusieurs couleurs pour un dégradé."
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:32
+#: tiling_my_gnome/preferences/decoration_page/index.ts:31
 msgid "Inactive border"
 msgstr "Bordure inactive"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:32
+#: tiling_my_gnome/preferences/decoration_page/index.ts:31
 msgid "Other windows."
 msgstr "Autres fenêtres."
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:34
+#: tiling_my_gnome/preferences/decoration_page/index.ts:33
 msgid "Animation"
 msgstr "Animation"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:34
+#: tiling_my_gnome/preferences/decoration_page/index.ts:33
 msgid "Rotates the active border’s gradient, like Hyprland’s “borderangle” animation."
 msgstr "Fait tourner le dégradé de la bordure active, comme l’animation « borderangle » de Hyprland."
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:35
+#: tiling_my_gnome/preferences/decoration_page/index.ts:34
 msgid "Animate gradient"
 msgstr "Animer le dégradé"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:36
+#: tiling_my_gnome/preferences/decoration_page/index.ts:35
 msgid "Speed"
 msgstr "Vitesse"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:36
+#: tiling_my_gnome/preferences/decoration_page/index.ts:35
 msgid "Degrees per second"
 msgstr "Degrés par seconde"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:39
+#: tiling_my_gnome/preferences/decoration_page/index.ts:38
 msgid "Opacity"
 msgstr "Opacité"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:39
+#: tiling_my_gnome/preferences/decoration_page/index.ts:38
 msgid "Like Hyprland’s active_opacity / inactive_opacity."
 msgstr "Comme active_opacity / inactive_opacity de Hyprland."
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:40
+#: tiling_my_gnome/preferences/decoration_page/index.ts:39
 msgid "Focused window"
 msgstr "Fenêtre au premier plan"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:41
+#: tiling_my_gnome/preferences/decoration_page/index.ts:40
 msgid "Other windows"
 msgstr "Autres fenêtres"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:48
-msgid "Rounding"
-msgstr "Arrondi"
+#: tiling_my_gnome/preferences/decoration_page/index.ts:47
+msgid "Window rounding"
+msgstr "Arrondi des fenêtres"
 
-#: tiling_my_gnome/preferences/decoration_page/index.ts:48
-msgid "Radius of the border corners, in pixels"
-msgstr "Rayon des coins de la bordure, en pixels"
+#: tiling_my_gnome/preferences/decoration_page/index.ts:47
+msgid "Every window is reshaped to this radius, in pixels (0 = square). The border follows it"
+msgstr "Toutes les fenêtres sont remodelées avec ce rayon, en pixels (0 = droits). La bordure le suit"
 
-#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:17
+#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:18
 msgid "Restore defaults"
 msgstr "Rétablir les valeurs par défaut"
 
-#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:27
+#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:41
 msgid "Restore all settings?"
 msgstr "Rétablir tous les paramètres ?"
 
-#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:28
+#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:42
 msgid "Every setting — layouts, gaps, borders, rules, shortcuts and language — goes back to its original value. This cannot be undone."
 msgstr "Tous les paramètres — dispositions, gaps, bordures, règles, raccourcis et langue — reviennent à leur valeur d’origine. Cette action est irréversible."
 
-#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:30
+#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:44
 #: tiling_my_gnome/preferences/keybindings_page/shortcut_capture/index.ts:20
 msgid "Cancel"
 msgstr "Annuler"
 
-#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:31
+#: tiling_my_gnome/preferences/general_page/defaults_reset/index.ts:45
 msgid "Restore"
 msgstr "Rétablir"
 

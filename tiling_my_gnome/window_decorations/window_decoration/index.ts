@@ -4,6 +4,8 @@ import St from 'gi://St';
 
 import type { BorderPainter, CornerRadii } from '../../border_painter/index.js';
 import type { Gradient } from '../../gradient_parser/index.js';
+import { CornerMask } from './corner_mask/index.js';
+import type { CornerShape } from './corner_mask/index.js';
 
 /** What a single window's decoration should look like right now. */
 export interface DecorationState {
@@ -13,6 +15,8 @@ export interface DecorationState {
     readonly radii: CornerRadii;
     /** 0..1, or null to leave the window's opacity alone. */
     readonly opacity: number | null;
+    /** Corners the window itself is reshaped to, or null to keep the app's own. */
+    readonly shape: CornerShape | null;
 }
 
 interface Strip {
@@ -30,6 +34,7 @@ interface Strip {
 export class WindowDecoration {
     private readonly container: St.Widget;
     private readonly strips: Strip[];
+    private readonly mask: CornerMask;
     private state: DecorationState | null = null;
     private angleOffset = 0;
     private width = 0;
@@ -43,6 +48,8 @@ export class WindowDecoration {
         private readonly actor: Meta.WindowActor,
         private readonly painter: BorderPainter,
     ) {
+        // Before the ring is added: the mask finds the app's surface as the first child.
+        this.mask = new CornerMask(window, actor);
         this.container = new St.Widget({ reactive: false, visible: false });
         this.strips = Array.from({ length: 4 }, () => {
             const strip: Strip = { area: new St.DrawingArea({ reactive: false }), x: 0, y: 0 };
@@ -63,6 +70,7 @@ export class WindowDecoration {
         this.state = state;
         this.container.visible = state.visible;
         this.applyOpacity(state.opacity);
+        this.mask.update(state.shape);
         if (!state.visible)
             return;
 
@@ -74,6 +82,7 @@ export class WindowDecoration {
 
     /** Re-reads the window geometry; called on every move/resize. */
     sync(): void {
+        this.mask.sync();
         if (this.state?.visible && this.layout())
             this.repaint();
     }
@@ -86,12 +95,12 @@ export class WindowDecoration {
             this.repaint();
     }
 
-    /** Runs `action` with the ring hidden, so offscreen captures see only the window. */
+    /** Runs `action` with the ring hidden and the app's own corners, so offscreen captures see only the window. */
     whileHidden(action: () => void): void {
         const visible = this.container.visible;
         this.container.visible = false;
         try {
-            action();
+            this.mask.whileOff(action);
         } finally {
             this.container.visible = visible;
         }
@@ -101,6 +110,7 @@ export class WindowDecoration {
         this.actor.disconnectObject(this);
         if (this.opacityTouched)
             this.actor.opacity = 255;
+        this.mask.destroy();
         this.container.destroy();
     }
 
@@ -196,3 +206,6 @@ export class WindowDecoration {
         this.opacityTouched = true;
     }
 }
+
+export { CornerMask } from './corner_mask/index.js';
+export type { CornerShape } from './corner_mask/index.js';

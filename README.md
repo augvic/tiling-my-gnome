@@ -44,7 +44,7 @@ GNOME is polished and stable, but it is a floating window manager: every new win
 - automatic tiling with Hyprland's layouts (**Dwindle**, **Master**, and more);
 - gaps between windows and around the screen;
 - borders with **multi-color, animated gradients** using Hyprland's own color syntax;
-- borders that **follow each window's real corner shape** (square, slightly rounded or Adwaita-rounded), detected automatically;
+- borders that **follow each window's real corner shape** (square, slightly rounded or Adwaita-rounded), detected automatically — or **one rounding forced on every window**, square or rounded, with the border following it;
 - smooth animations when windows open, close, swap or resize;
 - resizing tiles with the mouse (drag the gap between two windows) or the keyboard.
 
@@ -71,7 +71,7 @@ GNOME is polished and stable, but it is a floating window manager: every new win
   `rgba(33ccffee) rgba(00ff99ee) 45deg`
 - Separate **active** (focused) and **inactive** gradients.
 - **Animated gradient** on the focused window (Hyprland's `borderangle` animation), with configurable speed.
-- **Automatic corner detection**: the extension reads the pixels the app drew in each corner of its window and computes the exact rounding of each corner, so the border hugs square Qt/Electron windows and rounded libadwaita windows alike. A manual radius is available when detection is turned off.
+- **Automatic corner detection**: the extension reads the pixels the app drew in each corner of its window and computes the exact rounding of each corner, so the border hugs square Qt/Electron windows and rounded libadwaita windows alike. Turn detection off to **force one rounding on every window** instead: rounder corners are cut away, corners the app rounded more are filled in with the color of its own edge, so all windows share the same shape and the border hugs them exactly.
 - Configurable **thickness**, borders on floating windows on/off, and **active / inactive opacity** (Hyprland's `active_opacity` / `inactive_opacity`).
 
 ### Animations
@@ -169,7 +169,7 @@ or from the **Extensions** app. The window has five pages:
 | --- | --- |
 | **General** | Interface language, tiling on/off, top bar icon, default layout, where new windows go, focus new windows, drag to swap, inner/outer gaps, smart gaps, animations and their duration, restore all defaults |
 | **Layouts** | Dwindle first-split ratio and split direction, master position / ratio / count, new window as master, resize step |
-| **Borders** | Borders on/off, thickness, automatic corner detection (or manual radius), borders on floating windows, active and inactive gradients, gradient animation and speed, active/inactive opacity |
+| **Borders** | Borders on/off, thickness, automatic corner detection (or one rounding forced on every window), borders on floating windows, active and inactive gradients, gradient animation and speed, active/inactive opacity |
 | **Rules** | Dialogs always float, list of apps that always float |
 | **Shortcuts** | Every keybinding, with conflict warnings |
 
@@ -196,7 +196,7 @@ GNOME Shell extensions run inside the compositor process, so the extension talks
 
 **Animations.** Before moving a window, the extension records where it *appears* to be. When Mutter applies the new geometry, the window actor is given a transform that puts it visually back where it was, and that transform is eased to identity — the window glides from old to new. New windows go through a reveal pipeline instead: GNOME's own opening/maximize animations are suppressed for them (through GNOME's `InjectionManager`, restored on disable) and the window stays invisible until it (1) is in its tile, (2) has stopped moving, (3) has painted at that size and (4) has its border ready, with a 1.2 s safety limit.
 
-**Borders.** Each border is a ring drawn with Cairo in four thin strips placed *inside the window's own actor*, so it follows every move, workspace switch and animation for free and never repaints the whole window. To find the corner shape, the window is rendered offscreen around each corner (without the border on top), and the radius whose circle best matches the opaque pixels is chosen, per corner. The focused border's gradient angle is rotated by a small timer when the animation is on.
+**Borders.** Each border is a ring drawn with Cairo in four thin strips placed *inside the window's own actor*, so it follows every move, workspace switch and animation for free and never repaints the whole window. To find the corner shape, the window is rendered offscreen around each corner (without the border on top), and the radius whose circle best matches the opaque pixels is chosen, per corner. With detection off, a small shader on each window's surface reshapes its corners to the configured radius: it cuts corners that are rounder and fills in the ones the app rounded more, using the detected radius to know where the app's own edge is. The focused border's gradient angle is rotated by a small timer when the animation is on.
 
 **Input.** A handful of adapters translate the outside world into calls on the engine: Mutter/Shell signals (window created, focus changed, grab started/ended, workarea changed…), GNOME keybindings, and invisible reactive strips laid over the gaps for mouse resizing. They contain no tiling decisions of their own.
 
@@ -231,6 +231,7 @@ tiling-my-gnome/                        ← development level: package.json, tsc
     │       └── window_reveal/          opening animation and its readiness checks
     ├── window_decorations/             borders + opacity
     │   ├── window_decoration/          one window's ring (four St.DrawingArea strips)
+    │   │   └── corner_mask/            shader that forces the window's corners to one radius
     │   ├── corner_detector/            per-corner radius detection
     │   └── gradient_animator/          rotates the focused gradient
     ├── actions/                        one use case per shortcut

@@ -144,11 +144,11 @@
     <key name="border-radius" type="i">
       <range min="0" max="60"/>
       <default>12</default>
-      <summary>Border corner rounding (px), used when automatic detection is off or fails</summary>
+      <summary>Corner rounding (px) every window is reshaped to when automatic detection is off</summary>
     </key>
     <key name="border-radius-auto" type="b">
       <default>true</default>
-      <summary>Detect each window's corner rounding from its pixels</summary>
+      <summary>Keep each app's own corners, detected from its pixels; off reshapes every window to border-radius</summary>
     </key>
     <key name="active-border" type="s">
       <default>'rgba(33ccffee) rgba(00ff99ee) 45deg'</default>

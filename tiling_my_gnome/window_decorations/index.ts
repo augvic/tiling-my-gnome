@@ -10,6 +10,7 @@ import type { WindowFilter } from '../window_filter/index.js';
 import type { CornerDetector, DetectedRadii } from './corner_detector/index.js';
 import type { GradientAnimator } from './gradient_animator/index.js';
 import { WindowDecoration } from './window_decoration/index.js';
+import type { CornerShape } from './window_decoration/index.js';
 
 /** Wait after a window stops resizing before reading its corners again. */
 const DETECT_DELAY_MS = 400;
@@ -25,7 +26,8 @@ const DETECT_RECHECK_MS = 2500;
  * WindowDecorations — gives every application window its border and
  * opacity: active gradient for the focused one, inactive for the rest,
  * and keeps the focused gradient spinning while animation is on. The
- * border's corners follow each window's own rounding (auto-detected).
+ * border's corners follow each window's own rounding (auto-detected), or
+ * every window is reshaped to one configured rounding and the border with it.
  */
 export class WindowDecorations implements RevealGate {
     private readonly decorations = new Map<Meta.Window, WindowDecoration>();
@@ -93,6 +95,9 @@ export class WindowDecorations implements RevealGate {
      */
     isReadyToReveal(window: Meta.Window): boolean {
         const config = this.configuration.current;
+        // A reshaped window needs its own corners read first, to fill them in.
+        if (!config.borderRadiusAuto && this.decorations.has(window))
+            return this.detected.has(window);
         if (!config.borderEnabled || !config.borderRadiusAuto || !this.decorations.has(window))
             return true;
         if (!this.policy.isTiled(window) && !config.borderOnFloating)
@@ -122,11 +127,10 @@ export class WindowDecorations implements RevealGate {
         const cornersKnown = !config.borderRadiusAuto || this.detected.has(window);
         if (!cornersKnown && !this.detectTimers.has(window))
             this.scheduleDetection(window, FIRST_DETECT_DELAY_MS);
+        const framed = !window.minimized && !window.is_fullscreen() && !window.is_maximized();
         const visible = config.borderEnabled
             && cornersKnown
-            && !window.minimized
-            && !window.is_fullscreen()
-            && !window.is_maximized()
+            && framed
             && (tiled || config.borderOnFloating)
             && !this.policy.isBorderHidden(window);
 
@@ -137,6 +141,7 @@ export class WindowDecorations implements RevealGate {
             radii: this.radiiFor(window, config),
             // While a new window waits to be revealed, its opacity belongs to the reveal animation.
             opacity: this.policy.isRevealPending(window) ? null : this.opacityFor(config, active),
+            shape: framed ? this.shapeFor(window, config) : null,
         });
     }
 
@@ -190,9 +195,27 @@ export class WindowDecorations implements RevealGate {
         };
     }
 
+    /**
+     * Manual mode reshapes the window itself to the configured rounding; the
+     * app's own corners (square where unknown) say where to fill in.
+     */
+    private shapeFor(window: Meta.Window, config: TilingConfiguration): CornerShape | null {
+        if (config.borderRadiusAuto)
+            return null;
+        const detected = this.detected.get(window);
+        return {
+            radius: config.borderRadius,
+            appRadii: {
+                topLeft: detected?.topLeft ?? 0,
+                topRight: detected?.topRight ?? 0,
+                bottomRight: detected?.bottomRight ?? 0,
+                bottomLeft: detected?.bottomLeft ?? 0,
+            },
+        };
+    }
+
+    /** Corners are read in both modes: they shape the border, or say what to fill in. */
     private scheduleDetection(window: Meta.Window, delayMs = DETECT_DELAY_MS): void {
-        if (!this.configuration.current.borderRadiusAuto)
-            return;
         this.cancelDetection(window);
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, delayMs, () => {
             this.detectTimers.delete(window);
