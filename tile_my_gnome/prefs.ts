@@ -12,12 +12,12 @@ import {
 import { Translator, useTranslator } from './translator/index.js';
 
 /** Composition root of the preferences runtime (a separate GTK process). */
-export default class TilingMyGnomePreferences extends ExtensionPreferences {
+export default class TileMyGnomePreferences extends ExtensionPreferences {
     override async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         // System language through GNOME's gettext, or the language picked in the preferences.
         this.initTranslations();
         const settings = this.getSettings();
-        const translator = new Translator(`${this.path}/locale`, 'tiling-my-gnome');
+        const translator = new Translator(`${this.path}/locale`, 'tile-my-gnome');
         translator.setLanguage(settings.get_string('language'));
         useTranslator(translator);
 

@@ -1,10 +1,10 @@
 # Development level: how to build, package and install the extension.
-UUID      := tiling-my-gnome@augvic
-SRC       := tiling_my_gnome
+UUID      := tile-my-gnome@augvic
+SRC       := tile_my_gnome
 BUILD     := build/$(SRC)
 DIST      := dist
 INSTALL   := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
-DOMAIN    := tiling-my-gnome
+DOMAIN    := tile-my-gnome
 PO_DIR    := $(SRC)/po
 POT       := $(PO_DIR)/$(DOMAIN).pot
 
@@ -39,7 +39,7 @@ build: node_modules
 # Extract every _('…') string from the sources into the translation template.
 pot:
 	xgettext --no-wrap --from-code=UTF-8 --language=JavaScript --keyword=_ --add-comments=Translators: \
-		--package-name="Tiling My GNOME" --msgid-bugs-address="https://github.com/augvic/tiling-my-gnome/issues" \
+		--package-name="Tile My GNOME" --msgid-bugs-address="https://github.com/augvic/tile-my-gnome/issues" \
 		--output=$(POT) $$(find $(SRC) -name '*.ts' | sort)
 
 # Bring every translation up to date with the template (new strings appear untranslated).
@@ -67,7 +67,7 @@ disable:
 	gnome-extensions disable $(UUID)
 
 logs:
-	journalctl -f -o cat /usr/bin/gnome-shell | grep --line-buffered -i 'tiling-my-gnome'
+	journalctl -f -o cat /usr/bin/gnome-shell | grep --line-buffered -i 'tile-my-gnome'
 
 clean:
 	rm -rf build $(DIST)

@@ -14,8 +14,8 @@
     "noFallthroughCasesInSwitch": true,
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
-    "rootDir": "tiling_my_gnome",
-    "outDir": "build/tiling_my_gnome"
+    "rootDir": "tile_my_gnome",
+    "outDir": "build/tile_my_gnome"
   },
-  "include": ["tiling_my_gnome/**/*.ts"]
+  "include": ["tile_my_gnome/**/*.ts"]
 }

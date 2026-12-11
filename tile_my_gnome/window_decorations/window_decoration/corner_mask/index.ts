@@ -95,7 +95,7 @@ let effectType: (new () => Clutter.ShaderEffect) | null = null;
 
 /** Registered once per shell process: re-enabling the extension reuses the type. */
 function cornerEffectType(): new () => Clutter.ShaderEffect {
-    effectType ??= GObject.registerClass({ GTypeName: 'TilingMyGnomeCornerMaskEffect' },
+    effectType ??= GObject.registerClass({ GTypeName: 'TileMyGnomeCornerMaskEffect' },
         class CornerMaskEffect extends Clutter.ShaderEffect {
             override vfunc_get_static_snippet(): Cogl.Snippet {
                 const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, DECLARATIONS, null);

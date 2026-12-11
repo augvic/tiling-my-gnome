@@ -66,7 +66,7 @@ export class PanelIndicator {
     }
 
     private create(): void {
-        const button = new PanelMenu.Button(0.5, 'Tiling My GNOME', false);
+        const button = new PanelMenu.Button(0.5, 'Tile My GNOME', false);
         const icon = new St.Icon({
             gicon: Gio.FileIcon.new(Gio.File.new_for_path(this.iconPath)),
             style_class: 'system-status-icon',

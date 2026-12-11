@@ -2,7 +2,7 @@
 import Cairo from 'cairo';
 import System from 'system';
 
-const root = `${System.programPath.replace(/\/tests\/run\.js$/, '')}/build/tiling_my_gnome`;
+const root = `${System.programPath.replace(/\/tests\/run\.js$/, '')}/build/tile_my_gnome`;
 const { GradientParser, InvalidGradientError } = await import(`file://${root}/gradient_parser/index.js`);
 const { BorderPainter } = await import(`file://${root}/border_painter/index.js`);
 const { Layouts, Dwindle, Master, Grid, Columns, Monocle, WeightedSplit } = await import(`file://${root}/tiler/layouts/index.js`);

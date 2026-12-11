@@ -1,0 +1,556 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Tile My GNOME package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Tile My GNOME\n"
+"Report-Msgid-Bugs-To: https://github.com/augvic/tile-my-gnome/issues\n"
+"POT-Creation-Date: 2026-12-08 19:35-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: tile_my_gnome/panel_indicator/index.ts:84
+msgid "Automatic tiling"
+msgstr ""
+
+#: tile_my_gnome/panel_indicator/index.ts:89
+msgid "Settings"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/color_picker/index.ts:112
+msgid "Hexadecimal: #rrggbb or #rrggbbaa (Enter to apply)"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/color_picker/index.ts:184
+msgid "Hex"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/color_picker/index.ts:189
+msgid "Hue"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/color_picker/index.ts:190
+msgid "Transparency"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:65
+msgid "Colors"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:65
+msgid "From first to last, along the angle"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:72
+msgid "Angle"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:73
+msgid "0° = left → right, 90° = top → bottom"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:81
+msgid "Expression (Hyprland syntax)"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:88
+msgid "Invalid expression."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:101
+#, javascript-format
+msgid "Color %d"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:108
+msgid "Remove the last color"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:111
+msgid "Add color"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:183
+msgid "The gradient needs at least one color."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:185
+#, javascript-format
+msgid "A gradient accepts at most %d colors."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:187
+#, javascript-format
+msgid "“%s” is neither a color nor an angle."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:189
+#, javascript-format
+msgid "“%s” is not a valid hexadecimal color."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/gradient_editor/index.ts:191
+#, javascript-format
+msgid "“%s” is not a valid color."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:17
+#: tile_my_gnome/preferences/decoration_page/index.ts:20
+msgid "Borders"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:21
+msgid "Show borders"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:22
+msgid "Thickness"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:22
+msgid "In pixels"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:23
+msgid "Detect corners automatically"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:24
+msgid "Each app keeps its own corners and the border follows them. Turn off to give every window the same rounding"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:26
+msgid "Borders on floating windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:29
+msgid "Active border"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:30
+msgid "Focused window. Use several colors for a gradient."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:31
+msgid "Inactive border"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:31
+msgid "Other windows."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:33
+msgid "Animation"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:33
+msgid "Rotates the active border’s gradient, like Hyprland’s “borderangle” animation."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:34
+msgid "Animate gradient"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:35
+msgid "Speed"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:35
+msgid "Degrees per second"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:38
+msgid "Opacity"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:38
+msgid "Like Hyprland’s active_opacity / inactive_opacity."
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:39
+msgid "Focused window"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:40
+msgid "Other windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:47
+msgid "Window rounding"
+msgstr ""
+
+#: tile_my_gnome/preferences/decoration_page/index.ts:47
+msgid "Every window is reshaped to this radius, in pixels (0 = square). The border follows it"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/defaults_reset/index.ts:18
+msgid "Restore defaults"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/defaults_reset/index.ts:41
+msgid "Restore all settings?"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/defaults_reset/index.ts:42
+msgid "Every setting — layouts, gaps, borders, rules, shortcuts and language — goes back to its original value. This cannot be undone."
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/defaults_reset/index.ts:44
+#: tile_my_gnome/preferences/keybindings_page/shortcut_capture/index.ts:20
+msgid "Cancel"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/defaults_reset/index.ts:45
+msgid "Restore"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:16
+msgid "General"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:19
+msgid "Language"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:20
+msgid "Interface language"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:21
+msgid "Applies right away, here and in the top bar menu"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:24
+msgid "Tiling"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:24
+msgid "Windows arrange themselves following the layout of each workspace."
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:25
+msgid "Arrange windows automatically"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:26
+msgid "Top bar icon"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:26
+msgid "A menu to turn tiling on or off and open these settings"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:27
+msgid "Default layout"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:28
+msgid "Used on every workspace; change it per workspace with the cycle shortcut"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:29
+msgid "New window position"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:30
+msgid "Where a newly opened window enters the layout order"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:31
+msgid "After the focused window"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:32
+msgid "At the end"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:33
+msgid "At the start"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:35
+msgid "Focus new windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:36
+msgid "Drag to swap"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:36
+msgid "Dropping a window onto another swaps them"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:39
+msgid "Gaps"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:40
+msgid "Between windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:40
+msgid "Distance between two neighboring windows, in pixels"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:42
+msgid "Screen edges"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:42
+msgid "Distance between the windows and the screen edges, in pixels"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:44
+msgid "Smart gaps"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:44
+msgid "No gaps and no border when there is a single window"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:47
+msgid "Animations"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:48
+msgid "New windows appear right in their place (growing and fading in), and the others slide to their new position whenever the layout changes: opening, closing, minimizing, swapping, resizing."
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:49
+msgid "Animate windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:50
+msgid "Duration"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:50
+msgid "In milliseconds"
+msgstr ""
+
+#: tile_my_gnome/preferences/general_page/index.ts:59
+msgid "System default"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:24
+msgid "Focus"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:26
+msgid "Focus left"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:27
+msgid "Focus right"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:28
+msgid "Focus up"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:29
+msgid "Focus down"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:33
+msgid "Move"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:35
+msgid "Swap with the window on the left"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:36
+msgid "Swap with the window on the right"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:37
+msgid "Swap with the window above"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:38
+msgid "Swap with the window below"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:39
+msgid "Promote to master / first slot"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:43
+msgid "Layout"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:45
+msgid "Next layout"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:46
+msgid "Grow focused window"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:47
+msgid "Shrink focused window"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:48
+msgid "Close focused window"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:49
+msgid "Take the focused window out of tiling / back in"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:50
+msgid "Turn tiling on/off"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:51
+msgid "Rearrange layout (floating windows back in, default sizes)"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:66
+msgid "Shortcuts"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:68
+msgid "Click a row to record a new shortcut. Shortcuts already used by GNOME or by another extension show a warning."
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:81
+msgid "Disabled"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:93
+#, javascript-format
+msgid "Already used by “%s”"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/index.ts:97
+msgid "Restore default"
+msgstr ""
+
+#: tile_my_gnome/preferences/keybindings_page/shortcut_capture/index.ts:18
+msgid ""
+"Press the new key combination.\n"
+"Esc cancels · Backspace disables the shortcut."
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:14
+msgid "Layouts"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:18
+msgid "2 windows: left | right. 3 windows: one on the whole left side, two stacked on the right. Each new window splits the space of the previous one."
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:19
+msgid "First split ratio"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:19
+msgid "Share of the screen taken by the first window"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:20
+msgid "Width multiplier"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:21
+msgid "Splits side by side when width > height × this value; otherwise splits top/bottom"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:25
+msgid "One (or more) main window takes a fixed area; the others stack beside it."
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:26
+msgid "Master area position"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:27
+msgid "Left"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:28
+msgid "Right"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:29
+msgid "Top"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:30
+msgid "Bottom"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:31
+msgid "Center (stack on both sides)"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:33
+msgid "Master area ratio"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:34
+msgid "Windows in the master area"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:35
+msgid "New window becomes master"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:38
+msgid "Resizing"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:39
+msgid "Drag the gap between two windows with the mouse: one grows and its neighbor shrinks. The grow/shrink shortcuts do the same with the focused window."
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:40
+msgid "Shortcut step"
+msgstr ""
+
+#: tile_my_gnome/preferences/layouts_page/index.ts:40
+msgid "Share of the screen per shortcut press"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:19
+msgid "Rules"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:21
+msgid "Floating windows"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:22
+msgid "Dialogs always float"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:23
+msgid "Child (transient) and fixed-size windows stay out of the layout"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:27
+msgid "Apps that always float"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:28
+msgid "Use the app id (e.g. org.gnome.Calculator) or the WM_CLASS. To find it: Alt+F2 → lg → “Windows” tab."
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:30
+msgid "Add app id or WM_CLASS"
+msgstr ""
+
+#: tile_my_gnome/preferences/rules_page/index.ts:46
+msgid "Remove"
+msgstr ""

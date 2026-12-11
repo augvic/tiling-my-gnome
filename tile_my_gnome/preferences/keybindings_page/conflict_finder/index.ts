@@ -12,7 +12,7 @@ const GNOME_SCHEMAS = [
 ] as const;
 
 /** Our own schema: never a conflict with itself. */
-const OWN_SCHEMA = 'org.gnome.shell.extensions.tiling-my-gnome';
+const OWN_SCHEMA = 'org.gnome.shell.extensions.tile-my-gnome';
 
 interface Binding {
     /** Human-readable owner, e.g. `switch-to-workspace-left` or `shortcut (dash-to-dock@micxgx.gmail.com)`. */

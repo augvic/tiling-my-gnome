@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icon.png" width="160" alt="Tiling My GNOME icon — GNOME's foot inside a tiled window grid with a neon gradient border" />
+<img src="icon.png" width="160" alt="Tile My GNOME icon — GNOME's foot inside a tiled window grid with a neon gradient border" />
 
-# Tiling My GNOME
+# Tile My GNOME
 
 **A Hyprland-inspired tiling window manager for GNOME Shell.**
 Windows arrange themselves automatically, with configurable layouts, gaps, animated gradient borders and smooth animations — without leaving GNOME.
@@ -39,7 +39,7 @@ Windows arrange themselves automatically, with configurable layouts, gaps, anima
 
 GNOME is polished and stable, but it is a floating window manager: every new window lands wherever the app asks, and arranging them is up to you. Tiling compositors such as [Hyprland](https://hyprland.org/) do the opposite — every window gets a slot in a layout automatically — and they look great doing it, with gaps, gradient borders and fluid animations.
 
-**Tiling My GNOME brings that workflow into GNOME Shell itself.** You keep GNOME's apps, settings, overview, notifications and extensions, and gain:
+**Tile My GNOME brings that workflow into GNOME Shell itself.** You keep GNOME's apps, settings, overview, notifications and extensions, and gain:
 
 - automatic tiling with Hyprland's layouts (**Dwindle**, **Master**, and more);
 - gaps between windows and around the screen;
@@ -134,12 +134,12 @@ Defaults use `Super + Ctrl`, chosen not to collide with GNOME's own shortcuts. A
 ### From source
 
 ```bash
-git clone --recurse-submodules https://github.com/augvic/tiling-my-gnome.git
-cd tiling-my-gnome
+git clone --recurse-submodules https://github.com/augvic/tile-my-gnome.git
+cd tile-my-gnome
 make install
 ```
 
-`make install` installs the npm dev dependencies, compiles TypeScript to JavaScript, compiles the GSettings schema and copies the extension to `~/.local/share/gnome-shell/extensions/tiling-my-gnome@augvic`.
+`make install` installs the npm dev dependencies, compiles TypeScript to JavaScript, compiles the GSettings schema and copies the extension to `~/.local/share/gnome-shell/extensions/tile-my-gnome@augvic`.
 
 On Wayland, GNOME Shell only discovers new extensions at login. **Log out and back in once**, then enable it:
 
@@ -160,7 +160,7 @@ make uninstall   # remove the installed files
 Open the preferences with:
 
 ```bash
-gnome-extensions prefs tiling-my-gnome@augvic
+gnome-extensions prefs tile-my-gnome@augvic
 ```
 
 or from the **Extensions** app. The window has five pages:
@@ -176,8 +176,8 @@ or from the **Extensions** app. The window has five pages:
 Everything is stored in GSettings, so it can also be scripted:
 
 ```bash
-SCHEMA=org.gnome.shell.extensions.tiling-my-gnome
-DIR=~/.local/share/gnome-shell/extensions/tiling-my-gnome@augvic/schemas
+SCHEMA=org.gnome.shell.extensions.tile-my-gnome
+DIR=~/.local/share/gnome-shell/extensions/tile-my-gnome@augvic/schemas
 
 gsettings --schemadir $DIR set $SCHEMA gaps-inner 10
 gsettings --schemadir $DIR set $SCHEMA active-border "rgba(33ccffee) rgba(00ff99ee) 45deg"
@@ -202,11 +202,11 @@ GNOME Shell extensions run inside the compositor process, so the extension talks
 
 ## Architecture
 
-The code follows the [**Fractal Component Architecture (FCA)**](https://github.com/augvic/fractal-component-architecture) (included as a git submodule): the folder tree *is* the architecture. The repository root is the development level (build, tests, packaging); the software itself lives in `tiling_my_gnome/`. Every component is a folder with an `index.ts`, dependencies are received through constructors, and everything is wired in the two composition roots.
+The code follows the [**Fractal Component Architecture (FCA)**](https://github.com/augvic/fractal-component-architecture) (included as a git submodule): the folder tree *is* the architecture. The repository root is the development level (build, tests, packaging); the software itself lives in `tile_my_gnome/`. Every component is a folder with an `index.ts`, dependencies are received through constructors, and everything is wired in the two composition roots.
 
 ```text
-tiling-my-gnome/                        ← development level: package.json, tsconfig.json, Makefile, tests/
-└── tiling_my_gnome/                    ← the software
+tile-my-gnome/                          ← development level: package.json, tsconfig.json, Makefile, tests/
+└── tile_my_gnome/                      ← the software
     ├── extension.ts                    ← composition root of the shell process (name required by GNOME)
     ├── prefs.ts                        ← composition root of the preferences process (name required by GNOME)
     ├── metadata.json  stylesheet.css  schemas/
@@ -260,10 +260,10 @@ One deliberate deviation from FCA: the composition roots are named `extension.ts
 npm install        # TypeScript + GNOME type definitions (@girs)
 make typecheck     # tsc --noEmit, strict mode
 make test          # builds, then runs the unit tests with gjs
-make build         # compiles to build/tiling_my_gnome
+make build         # compiles to build/tile_my_gnome
 make pack          # zip ready for extensions.gnome.org / sharing
 make logs          # follow the extension's messages in the journal
-make pot           # extract the translatable texts into po/tiling-my-gnome.pot
+make pot           # extract the translatable texts into po/tile-my-gnome.pot
 make po            # update every translation with new texts
 ```
 
@@ -283,20 +283,20 @@ The whole interface — preferences, top bar menu, layout pop-up, shortcut recor
 | Language | File |
 | --- | --- |
 | English | built in |
-| Portuguese (Brazil) | `tiling_my_gnome/po/pt_BR.po` |
-| Portuguese (Portugal) | `tiling_my_gnome/po/pt.po` |
-| Spanish | `tiling_my_gnome/po/es.po` |
-| French | `tiling_my_gnome/po/fr.po` |
-| Italian | `tiling_my_gnome/po/it.po` |
-| Russian | `tiling_my_gnome/po/ru.po` |
+| Portuguese (Brazil) | `tile_my_gnome/po/pt_BR.po` |
+| Portuguese (Portugal) | `tile_my_gnome/po/pt.po` |
+| Spanish | `tile_my_gnome/po/es.po` |
+| French | `tile_my_gnome/po/fr.po` |
+| Italian | `tile_my_gnome/po/it.po` |
+| Russian | `tile_my_gnome/po/ru.po` |
 
-`make build` compiles every `.po` file into `locale/<lang>/LC_MESSAGES/tiling-my-gnome.mo`, where GNOME (and the language selector) looks for them. A new language also needs an entry in the selector (`preferences/general_page/`) and in the `language` key of the GSettings schema.
+`make build` compiles every `.po` file into `locale/<lang>/LC_MESSAGES/tile-my-gnome.mo`, where GNOME (and the language selector) looks for them. A new language also needs an entry in the selector (`preferences/general_page/`) and in the `language` key of the GSettings schema.
 
 **Adding or fixing a language:**
 
 ```bash
 make pot                                                     # refresh the template from the code
-msginit -i tiling_my_gnome/po/tiling-my-gnome.pot -l de -o tiling_my_gnome/po/de.po   # new language
+msginit -i tile_my_gnome/po/tile-my-gnome.pot -l de -o tile_my_gnome/po/de.po   # new language
 # translate the msgstr lines, then:
 make install
 ```

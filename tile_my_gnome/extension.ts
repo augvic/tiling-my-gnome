@@ -38,17 +38,17 @@ interface Runtime {
  * Composition root of the shell runtime: the one place where every
  * component is constructed and wired, in dependency order.
  */
-export default class TilingMyGnomeExtension extends Extension {
+export default class TileMyGnomeExtension extends Extension {
     private runtime: Runtime | null = null;
 
     override enable(): void {
-        // Texts follow the user's language (locale/<lang>/LC_MESSAGES/tiling-my-gnome.mo).
+        // Texts follow the user's language (locale/<lang>/LC_MESSAGES/tile-my-gnome.mo).
         this.initTranslations();
         // Configuration
-        const logger = new Logger('tiling-my-gnome');
+        const logger = new Logger('tile-my-gnome');
         const settings = this.getSettings();
         const configuration = new Configuration(settings, new GradientParser(), logger);
-        const translator = new Translator(`${this.path}/locale`, 'tiling-my-gnome');
+        const translator = new Translator(`${this.path}/locale`, 'tile-my-gnome');
         translator.setLanguage(configuration.current.language);
         useTranslator(translator);
 
@@ -91,7 +91,7 @@ export default class TilingMyGnomeExtension extends Extension {
         const events = new ShellEvents(tiler, decorations, logger);
         const keybindings = new Keybindings(settings, actions, logger);
         const handles = new ResizeHandles(tiler, logger);
-        const panel = new PanelIndicator(configuration, this, `${this.path}/icons/tiling-my-gnome-symbolic.svg`, this.uuid);
+        const panel = new PanelIndicator(configuration, this, `${this.path}/icons/tile-my-gnome-symbolic.svg`, this.uuid);
 
         // Wiring
         tiler.setRevealGate(decorations);

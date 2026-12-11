@@ -1,1 +1,1 @@
-{ "uuid": "probe@tiling-my-gnome.tests", "name": "Test probe", "description": "Unlocks Shell.Eval in a throwaway nested session for automated checks. Never install in a real session.", "shell-version": ["51"] }
+{ "uuid": "probe@tile-my-gnome.tests", "name": "Test probe", "description": "Unlocks Shell.Eval in a throwaway nested session for automated checks. Never install in a real session.", "shell-version": ["51"] }

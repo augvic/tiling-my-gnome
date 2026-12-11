@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.tiling-my-gnome" path="/org/gnome/shell/extensions/tiling-my-gnome/">
+  <schema id="org.gnome.shell.extensions.tile-my-gnome" path="/org/gnome/shell/extensions/tile-my-gnome/">
 
     <!-- General -->
     <key name="tiling-enabled" type="b">
