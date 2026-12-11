@@ -81,7 +81,11 @@ void tmg_shape() {
             vec2 corner = dy < dx ? vec2(past, dy) : vec2(dx, past);
             vec2 edge = vec2(left ? corner.x : frame_w - corner.x, top ? corner.y : frame_h - corner.y);
             vec4 fill = texture2D(tex, tmg_to_uv(edge));
-            vec4 over = color + fill * (1.0 - color.a);
+            /* Only the opacity the app's pixel lacks next to its edge is filled in under it:
+               a translucent (blurred) window is as see-through inside the arc as at the edge,
+               and filling it fully there would darken the corner. */
+            float missing = clamp(1.0 - color.a / max(fill.a, 0.001), 0.0, 1.0);
+            vec4 over = color + fill * missing;
             color = mix(fill, over, tmg_coverage(dx, dy, own, -ARC_BAND));
         }
         /* The cut reaches 1px under the border ring, so no background shows between them. */
