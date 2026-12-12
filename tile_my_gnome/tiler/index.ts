@@ -116,6 +116,8 @@ export class Tiler implements BorderVisibilityPolicy {
     private readonly timeoutIds = new Set<number>();
     /** Windows GNOME is animating to a new size of its own, with when that ends (monotonic microseconds). */
     private readonly shellResizing = new Map<Meta.Window, number>();
+    /** Tracked windows that are maximized now, to tell when one is unmaximized. */
+    private readonly maximized = new Set<Meta.Window>();
     private idleId = 0;
     private lastFocused: Meta.Window | null = null;
     /** The tiled window whose edge the user is dragging with the mouse, if any. */
@@ -157,6 +159,7 @@ export class Tiler implements BorderVisibilityPolicy {
             GLib.source_remove(id);
         this.timeoutIds.clear();
         this.shellResizing.clear();
+        this.maximized.clear();
         for (const window of this.raisedByUs) {
             if (window.is_above())
                 window.unmake_above();
@@ -179,6 +182,8 @@ export class Tiler implements BorderVisibilityPolicy {
     // ── Window lifecycle (called by the shell events adapter) ────────────
 
     trackWindow(window: Meta.Window, isNew = true): void {
+        if (window.is_maximized())
+            this.maximized.add(window);
         if (this.groups.has(window) || this.floating.has(window))
             return;
         if (!this.filter.isTileable(window) && !this.forcedTiled.has(window))
@@ -227,6 +232,7 @@ export class Tiler implements BorderVisibilityPolicy {
     }
 
     untrackWindow(window: Meta.Window): void {
+        this.maximized.delete(window);
         this.shellResizing.delete(window);
         const group = this.groups.remove(window);
         this.floating.delete(window);
@@ -249,6 +255,34 @@ export class Tiler implements BorderVisibilityPolicy {
 
     /** Workspace, monitor, minimized, maximized or fullscreen changed. */
     syncWindow(window: Meta.Window): void {
+        const unmaximized = this.maximized.delete(window) && !window.is_maximized();
+        if (window.is_maximized())
+            this.maximized.add(window);
+        this.syncWindowState(window);
+        if (unmaximized)
+            this.returnToTile(window);
+    }
+
+    /**
+     * An unmaximized tiled window goes straight back to its tile, while GNOME is still unmaximizing it: GNOME then
+     * animates it once, from the whole screen into its tile. Left to GNOME, it went to the size it had before it was
+     * placed (smaller, and elsewhere, when that filled the screen), and only then to its tile, a second move.
+     */
+    private returnToTile(window: Meta.Window): void {
+        if (!this.config.tilingEnabled || this.grabbed.has(window) || window.minimized || window.is_fullscreen() || window.is_maximized())
+            return;
+        const group = this.groups.groupOf(window);
+        const layout = group && this.layoutOf(group);
+        const cell = layout?.arrangement.cells[layout.windows.indexOf(window)];
+        if (!layout || !cell)
+            return;
+        const tile = this.gaps.windowRect(cell, layout.inner, layout.border);
+        const rect = this.placer.tilePlacement(window, tile, layout.workArea).frame;
+        this.placed.set(window, { rect, at: GLib.get_monotonic_time(), reached: false });
+        window.move_resize_frame(false, rect.x, rect.y, rect.width, rect.height);
+    }
+
+    private syncWindowState(window: Meta.Window): void {
         const current = this.groups.groupOf(window);
         if (!current) {
             this.placer.releaseTile(window);
