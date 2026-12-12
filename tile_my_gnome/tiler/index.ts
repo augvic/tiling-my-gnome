@@ -116,6 +116,8 @@ export class Tiler implements BorderVisibilityPolicy {
     private readonly timeoutIds = new Set<number>();
     /** Windows GNOME is animating to a new size of its own, with when that ends (monotonic microseconds). */
     private readonly shellResizing = new Map<Meta.Window, number>();
+    /** Pixels at the top of a monitor's work area the top bar covers, drawn lower than the room it takes. */
+    private topInset: (monitor: number) => number = () => 0;
     /** Tracked windows that are maximized now, to tell when one is unmaximized. */
     private readonly maximized = new Set<Meta.Window>();
     private idleId = 0;
@@ -145,6 +147,11 @@ export class Tiler implements BorderVisibilityPolicy {
         this.lastFocused = global.display.get_focus_window();
         for (const window of windows)
             this.trackWindow(window, false);
+    }
+
+    /** Where the top bar covers the top of the work area; the groups are arranged again when it changes. */
+    setTopInset(inset: (monitor: number) => number): void {
+        this.topInset = inset;
     }
 
     onChanged(listener: TilerListener): void {
@@ -853,8 +860,10 @@ export class Tiler implements BorderVisibilityPolicy {
         const border = config.borderEnabled && !sole ? config.borderSize : 0;
 
         const workArea = group.workspace.get_work_area_for_monitor(group.monitor);
+        // The gaps are counted from the top bar as it is drawn, which may be lower than the room it takes.
+        const inset = Math.min(this.topInset(group.monitor), workArea.height);
         const area = this.gaps.layoutArea(
-            { x: workArea.x, y: workArea.y, width: workArea.width, height: workArea.height }, outer, inner);
+            { x: workArea.x, y: workArea.y + inset, width: workArea.width, height: workArea.height - inset }, outer, inner);
         const arrangement = this.layouts.arrange(group.layout, area, windows.length, this.paramsFor(group, config));
         return { windows, workArea, area, arrangement, inner, border };
     }

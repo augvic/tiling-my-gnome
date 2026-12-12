@@ -13,6 +13,7 @@ import { PanelIndicator } from './panel_indicator/index.js';
 import { Logger } from './logger/index.js';
 import { ResizeHandles } from './resize_handles/index.js';
 import { ShellEvents } from './shell_events/index.js';
+import { TopBarInset } from './top_bar_inset/index.js';
 import { Translator, useTranslator } from './translator/index.js';
 import { WindowCapture } from './window_capture/index.js';
 import {
@@ -32,6 +33,7 @@ interface Runtime {
     readonly handles: ResizeHandles;
     readonly panel: PanelIndicator;
     readonly keybindings: Keybindings;
+    readonly topBarInset: TopBarInset;
 }
 
 /**
@@ -93,8 +95,11 @@ export default class TileMyGnomeExtension extends Extension {
         const handles = new ResizeHandles(tiler, logger);
         const panel = new PanelIndicator(configuration, this, `${this.path}/icons/tile-my-gnome-symbolic.svg`, this.uuid);
 
+        const topBarInset = new TopBarInset();
+
         // Wiring
         tiler.setRevealGate(decorations);
+        tiler.setTopInset(monitor => topBarInset.for(monitor));
         tiler.onChanged(() => {
             decorations.refreshAll();
             handles.refresh();
@@ -113,9 +118,10 @@ export default class TileMyGnomeExtension extends Extension {
         animator.enable(window => tiler.isTiled(window));
         panel.sync();
         events.start();
+        topBarInset.start(() => tiler.arrangeAll());
         keybindings.register();
 
-        this.runtime = { configuration, tiler, decorations, indicator, events, handles, panel, keybindings };
+        this.runtime = { configuration, tiler, decorations, indicator, events, handles, panel, keybindings, topBarInset };
     }
 
     override disable(): void {
@@ -124,6 +130,7 @@ export default class TileMyGnomeExtension extends Extension {
             return;
         runtime.keybindings.destroy();
         runtime.panel.destroy();
+        runtime.topBarInset.stop();
         runtime.events.stop();
         runtime.handles.destroy();
         runtime.decorations.destroy();
