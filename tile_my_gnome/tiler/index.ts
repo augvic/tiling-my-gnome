@@ -42,6 +42,11 @@ export type TilerListener = () => void;
 const SETTLE_DELAY_MS = 250;
 /** Geometry changes this soon after we placed a window are Mutter applying our request. */
 const OWN_MOVE_MS = 400;
+/**
+ * How long GNOME animates a window into or out of maximized, fullscreen or its own half tiles (windowManager.js
+ * WINDOW_ANIMATION_TIME), and a little more for its last frame.
+ */
+const SHELL_RESIZE_MS = 300;
 /** Tolerance (px) before a window counts as having left its tile. */
 const DRIFT_TOLERANCE = 2;
 /** Maximize requests during a new window's first moments come from Mutter/the app, not the user. */
@@ -109,6 +114,8 @@ export class Tiler implements BorderVisibilityPolicy {
     private readonly glideOnce = new Set<TileGroup>();
     private readonly listeners: TilerListener[] = [];
     private readonly timeoutIds = new Set<number>();
+    /** Windows GNOME is animating to a new size of its own, with when that ends (monotonic microseconds). */
+    private readonly shellResizing = new Map<Meta.Window, number>();
     private idleId = 0;
     private lastFocused: Meta.Window | null = null;
     /** The tiled window whose edge the user is dragging with the mouse, if any. */
@@ -149,6 +156,7 @@ export class Tiler implements BorderVisibilityPolicy {
         for (const id of this.timeoutIds)
             GLib.source_remove(id);
         this.timeoutIds.clear();
+        this.shellResizing.clear();
         for (const window of this.raisedByUs) {
             if (window.is_above())
                 window.unmake_above();
@@ -219,6 +227,7 @@ export class Tiler implements BorderVisibilityPolicy {
     }
 
     untrackWindow(window: Meta.Window): void {
+        this.shellResizing.delete(window);
         const group = this.groups.remove(window);
         this.floating.delete(window);
         this.forcedTiled.delete(window);
@@ -753,10 +762,39 @@ export class Tiler implements BorderVisibilityPolicy {
         });
     }
 
+    /**
+     * GNOME is animating the window to a new size of its own (maximizing, unmaximizing, fullscreen): its group is
+     * arranged once that is over. Placing a window stops GNOME's easing of its transform, which then snaps it to its
+     * end before the tiler's own glide starts: the window seemed to stall halfway.
+     */
+    holdForShellResize(window: Meta.Window): void {
+        this.shellResizing.set(window, GLib.get_monotonic_time() + SHELL_RESIZE_MS * 1000);
+    }
+
+    /** How long, in milliseconds, GNOME still animates one of the group's windows; 0 when none. */
+    private shellResizeLeft(group: TileGroup): number {
+        const now = GLib.get_monotonic_time();
+        let left = 0;
+        for (const [window, end] of this.shellResizing) {
+            if (end <= now) {
+                this.shellResizing.delete(window);
+                continue;
+            }
+            if (group.windows.includes(window))
+                left = Math.max(left, Math.ceil((end - now) / 1000));
+        }
+        return left;
+    }
+
     private flush(): void {
         const groups = [...this.dirty];
         this.dirty.clear();
         for (const group of groups) {
+            const wait = this.shellResizeLeft(group);
+            if (wait > 0) {
+                this.scheduleArrange(group, wait);
+                continue;
+            }
             try {
                 this.arrange(group);
             } catch (error) {

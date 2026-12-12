@@ -1,5 +1,7 @@
 import GLib from 'gi://GLib';
 import type Meta from 'gi://Meta';
+import type Shell from 'gi://Shell';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -39,6 +41,15 @@ export class ShellEvents {
             'workareas-changed', () => this.safely(() => this.tiler.arrangeAll()),
             this);
 
+        // GNOME animates a window into or out of maximized and fullscreen: the tiler waits for it to finish.
+        global.window_manager.connectObject(
+            'size-change', (_wm: Shell.WM, actor: Meta.WindowActor) => this.safely(() => {
+                const window = actor.get_meta_window();
+                if (window && St.Settings.get().enable_animations)
+                    this.tiler.holdForShellResize(window);
+            }),
+            this);
+
         global.workspace_manager.connectObject(
             'workspace-removed', () => this.safely(() => this.tiler.pruneWorkspaces()),
             'active-workspace-changed', () => this.safely(() => this.tiler.arrangeActiveWorkspace()),
@@ -61,6 +72,7 @@ export class ShellEvents {
 
     stop(): void {
         global.display.disconnectObject(this);
+        global.window_manager.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         for (const window of this.watched)
