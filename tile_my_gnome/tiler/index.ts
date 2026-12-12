@@ -49,7 +49,10 @@ const OWN_MOVE_MS = 400;
 const SHELL_RESIZE_MS = 300;
 /** Tolerance (px) before a window counts as having left its tile. */
 const DRIFT_TOLERANCE = 2;
-/** Maximize requests during a new window's first moments come from Mutter/the app, not the user. */
+/**
+ * Maximize requests during a new window's first moments come from Mutter/the app, not the user: until the user next
+ * clicks, types or touches, in a window (the display's last user time) or in the Shell (onUserInput).
+ */
 const NEW_WINDOW_GRACE_MS = 1500;
 const FLOAT_WIDTH = 0.6;
 const FLOAT_HEIGHT = 0.7;
@@ -106,7 +109,8 @@ export class Tiler implements BorderVisibilityPolicy {
     private readonly forcedTiled = new Set<Meta.Window>();
     private readonly raisedByUs = new Set<Meta.Window>();
     private readonly grabbed = new Set<Meta.Window>();
-    private readonly newcomers = new Set<Meta.Window>();
+    /** New windows, with when they appeared, in the display's time (that of the user's input). */
+    private readonly newcomers = new Map<Meta.Window, number>();
     /** Where each tiled window was last put, and when (monotonic µs). */
     private readonly placed = new Map<Meta.Window, { readonly rect: Rect; readonly at: number; reached: boolean }>();
     private readonly dirty = new Set<TileGroup>();
@@ -147,6 +151,24 @@ export class Tiler implements BorderVisibilityPolicy {
         this.lastFocused = global.display.get_focus_window();
         for (const window of windows)
             this.trackWindow(window, false);
+    }
+
+    /**
+     * The user clicked, typed or touched: what new windows do next (being maximized, say) is the user's doing, no
+     * longer the app's own as it opens, and is kept.
+     */
+    onUserInput(): void {
+        this.newcomers.clear();
+    }
+
+    /**
+     * Still opening, its own maximize the app's: no input from the user since it appeared. Mutter hands a window's
+     * clicks and keys (its maximize button, Super+Up) to it without the Shell's stage seeing them, but it records when
+     * the user last did something, in any window.
+     */
+    private isNewcomer(window: Meta.Window): boolean {
+        const appeared = this.newcomers.get(window);
+        return appeared !== undefined && global.display.get_last_user_time() <= appeared;
     }
 
     /** Where the top bar covers the top of the work area; the groups are arranged again when it changes. */
@@ -206,7 +228,7 @@ export class Tiler implements BorderVisibilityPolicy {
         this.scheduleArrange(group);
         this.scheduleArrange(group, SETTLE_DELAY_MS);
         if (isNew) {
-            this.newcomers.add(window);
+            this.newcomers.set(window, global.display.get_current_time_roundtrip());
             this.later(NEW_WINDOW_GRACE_MS, () => this.newcomers.delete(window));
         }
 
@@ -873,7 +895,7 @@ export class Tiler implements BorderVisibilityPolicy {
         if (!config.tilingEnabled)
             return;
         for (const window of group.windows) {
-            if (this.newcomers.has(window))
+            if (this.isNewcomer(window))
                 this.placer.prepare(window);
         }
         const layout = this.layoutOf(group);

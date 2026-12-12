@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import type Meta from 'gi://Meta';
 import type Shell from 'gi://Shell';
@@ -10,6 +11,8 @@ import type { Tiler } from '../tiler/index.js';
 import type { WindowDecorations } from '../window_decorations/index.js';
 
 const READY_FALLBACK_MS = 1000;
+/** What the user does by hand: anything that follows is theirs. */
+const USER_INPUT = new Set([Clutter.EventType.BUTTON_PRESS, Clutter.EventType.KEY_PRESS, Clutter.EventType.TOUCH_BEGIN]);
 const MONITORS_SETTLE_MS = 500;
 
 /**
@@ -40,6 +43,13 @@ export class ShellEvents {
                 this.safely(() => this.onWindowChanged(window)),
             'workareas-changed', () => this.safely(() => this.tiler.arrangeAll()),
             this);
+
+        // Input tells the user's own maximize from an app's as it opens.
+        global.stage.connectObject('captured-event', (_stage: Clutter.Actor, event: Clutter.Event) => {
+            if (USER_INPUT.has(event.type()))
+                this.safely(() => this.tiler.onUserInput());
+            return Clutter.EVENT_PROPAGATE;
+        }, this);
 
         // GNOME animates a window into or out of maximized and fullscreen: the tiler waits for it to finish.
         global.window_manager.connectObject(
@@ -73,6 +83,7 @@ export class ShellEvents {
     stop(): void {
         global.display.disconnectObject(this);
         global.window_manager.disconnectObject(this);
+        global.stage.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         for (const window of this.watched)
